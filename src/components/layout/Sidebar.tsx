@@ -1,53 +1,24 @@
-import {
-  Archive,
-  Box,
-  Database,
-  FileText,
-  Hammer,
-  ImageIcon,
-  Layers,
-  Settings,
-  Share2,
-  Terminal,
-} from 'lucide-react';
-import {
-  useAppStore,
-  useContainerStore,
-  useImageStore,
-  useVolumeStore,
-  useNetworkStore,
-  useComposeStore,
-  useBuildStore,
-  ViewSection,
-} from '../../store';
+import { Archive, Box, Database, FileText, Hammer, ImageIcon, Layers, Settings, Share2, Terminal } from 'lucide-react';
+import { useAppStore, useContainerStore, useImageStore, useVolumeStore, useNetworkStore, useComposeStore, useBuildStore, ViewSection } from '../../store';
 import { useResizeX } from '../shared/useResize';
 
 const NAV_SECTIONS = [
-  {
-    label: 'Resources',
-    items: [
-      { id: 'containers' as ViewSection, label: 'Containers', icon: Box },
-      { id: 'images' as ViewSection, label: 'Images', icon: ImageIcon },
-      { id: 'volumes' as ViewSection, label: 'Volumes', icon: Database },
-      { id: 'networks' as ViewSection, label: 'Networks', icon: Share2 },
-    ],
-  },
-  {
-    label: 'Dev',
-    items: [
-      { id: 'compose' as ViewSection, label: 'Compose', icon: Layers },
-      { id: 'builds' as ViewSection, label: 'Builds', icon: Hammer },
-      { id: 'registry' as ViewSection, label: 'Registry', icon: Archive },
-    ],
-  },
-  {
-    label: 'System',
-    items: [
-      { id: 'logs' as ViewSection, label: 'Logs', icon: FileText },
-      { id: 'terminal' as ViewSection, label: 'Terminal', icon: Terminal },
-      { id: 'settings' as ViewSection, label: 'Settings', icon: Settings },
-    ],
-  },
+  { label: 'Resources', items: [
+    { id: 'containers' as ViewSection, label: 'Containers', icon: Box },
+    { id: 'images' as ViewSection, label: 'Images', icon: ImageIcon },
+    { id: 'volumes' as ViewSection, label: 'Volumes', icon: Database },
+    { id: 'networks' as ViewSection, label: 'Networks', icon: Share2 },
+  ]},
+  { label: 'Dev', items: [
+    { id: 'compose' as ViewSection, label: 'Compose', icon: Layers },
+    { id: 'builds' as ViewSection, label: 'Builds', icon: Hammer },
+    { id: 'registry' as ViewSection, label: 'Registry', icon: Archive },
+  ]},
+  { label: 'System', items: [
+    { id: 'logs' as ViewSection, label: 'Logs', icon: FileText },
+    { id: 'terminal' as ViewSection, label: 'Terminal', icon: Terminal },
+    { id: 'settings' as ViewSection, label: 'Settings', icon: Settings },
+  ]},
 ];
 
 export default function Sidebar() {
@@ -61,109 +32,43 @@ export default function Sidebar() {
 
   const { width, handleRef, onMouseDown } = useResizeX(210, 160, 300);
 
-  const runningContainers = containers.filter(
-    (c) => c.status === 'running'
-  ).length;
+  const runningContainers = containers.filter((c) => c.status === 'running').length;
   const failedBuilds = builds.filter((b) => b.status === 'failed').length;
   const buildingBuilds = builds.filter((b) => b.status === 'building').length;
 
   function getBadge(id: ViewSection): { text: string; color?: string } | null {
     switch (id) {
-      case 'containers':
-        return runningContainers > 0
-          ? { text: `${runningContainers}`, color: 'var(--green)' }
-          : containers.length > 0
-            ? { text: `${containers.length}` }
-            : null;
-      case 'images':
-        return images.length > 0 ? { text: `${images.length}` } : null;
-      case 'volumes':
-        return volumes.length > 0 ? { text: `${volumes.length}` } : null;
-      case 'networks':
-        return networks.filter((n) => !n.isDefault).length > 0
-          ? { text: `${networks.filter((n) => !n.isDefault).length}` }
-          : null;
-      case 'compose':
-        return stacks.length > 0 ? { text: `${stacks.length}` } : null;
+      case 'containers': return runningContainers > 0 ? { text: `${runningContainers}`, color: 'var(--green)' } : containers.length > 0 ? { text: `${containers.length}` } : null;
+      case 'images': return images.length > 0 ? { text: `${images.length}` } : null;
+      case 'volumes': return volumes.length > 0 ? { text: `${volumes.length}` } : null;
+      case 'networks': return networks.filter((n) => !n.isDefault).length > 0 ? { text: `${networks.filter((n) => !n.isDefault).length}` } : null;
+      case 'compose': return stacks.length > 0 ? { text: `${stacks.length}` } : null;
       case 'builds':
-        if (buildingBuilds > 0)
-          return { text: `${buildingBuilds}`, color: 'var(--blue)' };
-        if (failedBuilds > 0)
-          return { text: `${failedBuilds}`, color: 'var(--red)' };
+        if (buildingBuilds > 0) return { text: `${buildingBuilds}`, color: 'var(--blue)' };
+        if (failedBuilds > 0) return { text: `${failedBuilds}`, color: 'var(--red)' };
         return builds.length > 0 ? { text: `${builds.length}` } : null;
-      default:
-        return null;
+      default: return null;
     }
   }
 
   return (
-    <div style={{ display: 'flex', flexShrink: 0 }}>
-      <div
-        style={{
-          width,
-          display: 'flex',
-          flexDirection: 'column',
-          background: 'var(--bg1)',
-          borderRight: '1px solid var(--border)',
-          overflow: 'hidden',
-          flexShrink: 0,
-        }}
-      >
-        {/* Navigation */}
-        <div style={{ flex: 1, overflowY: 'auto', padding: '8px 8px 0' }}>
+    <div className="flex shrink-0">
+      <div className="flex shrink-0 flex-col overflow-hidden border-r border-border bg-card" style={{ width }}>
+        <div className="flex-1 overflow-y-auto px-2 py-2">
           {NAV_SECTIONS.map((section, si) => (
-            <div key={section.label} style={{ marginBottom: 4 }}>
-              {si > 0 && (
-                <div
-                  style={{
-                    height: 1,
-                    background: 'var(--border)',
-                    margin: '6px 4px',
-                  }}
-                />
-              )}
-              <div
-                className="mono"
-                style={{
-                  fontSize: 9.5,
-                  fontWeight: 600,
-                  textTransform: 'uppercase',
-                  letterSpacing: '0.08em',
-                  color: 'var(--text-2)',
-                  padding: '6px 8px 4px',
-                }}
-              >
-                {section.label}
-              </div>
+            <div key={section.label} className="mb-1">
+              {si > 0 && <div className="mx-1 my-1.5 h-px bg-border" />}
+              <div className="px-2 py-1 font-mono text-[9.5px] font-semibold uppercase tracking-wider text-muted-foreground">{section.label}</div>
               {section.items.map((item) => {
                 const active = activeView === item.id;
                 const badge = getBadge(item.id);
                 const Icon = item.icon;
                 return (
-                  <button
-                    key={item.id}
-                    className={`nav-item ${active ? 'active' : ''}`}
-                    onClick={() => setActiveView(item.id)}
-                  >
-                    <Icon size={14} style={{ flexShrink: 0 }} />
-                    <span style={{ flex: 1, fontSize: 12.5 }}>
-                      {item.label}
-                    </span>
-                    {badge && (
-                      <span
-                        className="mono"
-                        style={{
-                          fontSize: 9.5,
-                          color: badge.color ?? 'var(--text-2)',
-                          background: 'var(--bg4)',
-                          borderRadius: 3,
-                          padding: '1px 5px',
-                        }}
-                      >
-                        {badge.text}
-                      </span>
-                    )}
-                    {active && <div className="nav-dot" />}
+                  <button key={item.id} onClick={() => setActiveView(item.id)} className={`flex w-full items-center gap-2 rounded-md px-2 py-1.5 text-left text-[12.5px] transition-colors ${active ? 'bg-muted text-foreground' : 'text-muted-foreground hover:bg-muted/50 hover:text-foreground'}`}>
+                    <Icon className="h-3.5 w-3.5 shrink-0" />
+                    <span className="flex-1">{item.label}</span>
+                    {badge && <span className="rounded bg-muted px-1.5 py-0.5 font-mono text-[9.5px]" style={{ color: badge.color ?? 'var(--text-2)' }}>{badge.text}</span>}
+                    {active && <span className="h-1.5 w-1.5 rounded-full bg-primary" />}
                   </button>
                 );
               })}
@@ -171,194 +76,50 @@ export default function Sidebar() {
           ))}
         </div>
 
-        {/* Keyboard shortcuts hint */}
-        <div
-          style={{
-            padding: '6px 12px 8px',
-            borderTop: '1px solid var(--border)',
-            display: 'flex',
-            gap: 8,
-            flexShrink: 0,
-          }}
-        >
+        <div className="flex shrink-0 gap-2 border-t border-border px-3 py-1.5">
           <ShortcutBadge keys="Ctrl+K" label="Search" />
           <ShortcutBadge keys="Ctrl+/" label="Cycle view" />
         </div>
 
-        {/* Footer: resource bars + user */}
-        <div
-          style={{
-            padding: '10px 10px 8px',
-            borderTop: '1px solid var(--border)',
-            flexShrink: 0,
-          }}
-        >
-          <ResourceBar
-            label="CPU"
-            value={resources.cpu}
-            color="var(--blue)"
-            unit="%"
-          />
-          <ResourceBar
-            label="MEM"
-            value={(resources.memUsed / resources.memTotal) * 100}
-            color="var(--purple)"
-            unit={`${resources.memUsed}/${resources.memTotal}G`}
-          />
-          <ResourceBar
-            label="DISK"
-            value={22}
-            color="var(--amber)"
-            unit={`${resources.disk}G`}
-          />
-
-          <div
-            style={{ height: 1, background: 'var(--border)', margin: '8px 0' }}
-          />
-
-          <button
-            style={{
-              display: 'flex',
-              alignItems: 'center',
-              gap: 8,
-              width: '100%',
-              background: 'transparent',
-              border: 'none',
-              borderRadius: 4,
-              padding: '6px 4px',
-              cursor: 'pointer',
-              transition: 'background 0.1s',
-            }}
-            onClick={() => setActiveView('settings')}
-            onMouseEnter={(e) =>
-              (e.currentTarget.style.background = 'var(--bg3)')
-            }
-            onMouseLeave={(e) =>
-              (e.currentTarget.style.background = 'transparent')
-            }
-          >
-            <div
-              style={{
-                width: 24,
-                height: 24,
-                borderRadius: '50%',
-                background:
-                  'linear-gradient(135deg, var(--blue), var(--purple))',
-                display: 'flex',
-                alignItems: 'center',
-                justifyContent: 'center',
-                flexShrink: 0,
-              }}
-            >
-              <span
-                className="mono"
-                style={{ fontSize: 9, color: '#fff', fontWeight: 700 }}
-              >
-                MK
-              </span>
+        <div className="shrink-0 border-t border-border p-2.5">
+          <ResourceBar label="CPU" value={resources.cpu} color="var(--blue)" unit="%" />
+          <ResourceBar label="MEM" value={(resources.memUsed / resources.memTotal) * 100} color="var(--purple)" unit={`${resources.memUsed}/${resources.memTotal}G`} />
+          <ResourceBar label="DISK" value={22} color="var(--amber)" unit={`${resources.disk}G`} />
+          <div className="my-2 h-px bg-border" />
+          <button className="flex w-full items-center gap-2 rounded-md px-1 py-1.5 text-left transition-colors hover:bg-muted" onClick={() => setActiveView('settings')}>
+            <div className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-gradient-to-br from-primary to-violet-500">
+              <span className="font-mono text-[9px] font-bold text-white">MK</span>
             </div>
-            <div style={{ flex: 1, minWidth: 0, textAlign: 'left' }}>
-              <div
-                style={{
-                  fontSize: 11.5,
-                  fontWeight: 500,
-                  color: 'var(--text-0)',
-                  overflow: 'hidden',
-                  textOverflow: 'ellipsis',
-                  whiteSpace: 'nowrap',
-                }}
-              >
-                mke5
-              </div>
-              <div
-                className="mono"
-                style={{ fontSize: 9, color: 'var(--text-2)' }}
-              >
-                Docker Hub · Free
-              </div>
+            <div className="min-w-0 flex-1 text-left">
+              <div className="truncate text-[11.5px] font-medium text-foreground">mke5</div>
+              <div className="truncate font-mono text-[9px] text-muted-foreground">Docker Hub · Free</div>
             </div>
           </button>
         </div>
       </div>
-
-      {/* Resize handle */}
-      <div
-        ref={handleRef}
-        className="resize-handle"
-        onMouseDown={onMouseDown}
-      />
+      <div ref={handleRef} className="w-1 shrink-0 cursor-col-resize bg-border" onMouseDown={onMouseDown} />
     </div>
   );
 }
 
 function ShortcutBadge({ keys, label }: { keys: string; label: string }) {
   return (
-    <div
-      style={{
-        display: 'flex',
-        alignItems: 'center',
-        gap: 4,
-        fontSize: 9.5,
-        color: 'var(--text-3)',
-      }}
-    >
-      <kbd
-        className="mono"
-        style={{
-          fontSize: 8.5,
-          background: 'var(--bg4)',
-          border: '1px solid var(--border)',
-          borderRadius: 3,
-          padding: '1px 4px',
-          color: 'var(--text-2)',
-        }}
-      >
-        {keys}
-      </kbd>
+    <div className="flex items-center gap-1 text-[9.5px] text-muted-foreground">
+      <kbd className="rounded border border-border bg-muted px-1 py-0.5 font-mono text-[8.5px] text-muted-foreground">{keys}</kbd>
       <span>{label}</span>
     </div>
   );
 }
 
-function ResourceBar({
-  label,
-  value,
-  color,
-  unit,
-}: {
-  label: string;
-  value: number;
-  color: string;
-  unit: string;
-}) {
+function ResourceBar({ label, value, color, unit }: { label: string; value: number; color: string; unit: string }) {
   return (
-    <div style={{ marginBottom: 6 }}>
-      <div
-        style={{
-          display: 'flex',
-          justifyContent: 'space-between',
-          marginBottom: 3,
-        }}
-      >
-        <span
-          className="mono"
-          style={{
-            fontSize: 10,
-            color: 'var(--text-2)',
-            letterSpacing: '0.06em',
-          }}
-        >
-          {label}
-        </span>
-        <span className="mono" style={{ fontSize: 10, color: 'var(--text-2)' }}>
-          {unit}
-        </span>
+    <div className="mb-1.5">
+      <div className="mb-1 flex justify-between">
+        <span className="font-mono text-[10px] tracking-wider text-muted-foreground">{label}</span>
+        <span className="font-mono text-[10px] text-muted-foreground">{unit}</span>
       </div>
-      <div className="res-bar-track">
-        <div
-          className="progress-fill"
-          style={{ width: `${Math.min(100, value)}%`, background: color }}
-        />
+      <div className="h-1 w-full overflow-hidden rounded-full bg-muted">
+        <div className="h-full rounded-full" style={{ width: `${Math.min(100, value)}%`, background: color }} />
       </div>
     </div>
   );

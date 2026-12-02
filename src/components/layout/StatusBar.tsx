@@ -20,64 +20,26 @@ export default function StatusBar() {
   }, [engineRunning]);
 
   return (
-    <div
-      style={{
-        height: 'var(--statusbar-h)',
-        background: 'var(--bg1)',
-        borderTop: '1px solid var(--border)',
-        display: 'flex',
-        alignItems: 'center',
-        gap: 16,
-        padding: '0 14px',
-        flexShrink: 0,
-      }}
-    >
+    <div className="flex h-[var(--statusbar-h)] shrink-0 items-center gap-4 border-t border-border bg-card px-3.5">
       <StatusItem>
-        <span
-          style={{
-            width: 6,
-            height: 6,
-            borderRadius: '50%',
-            background: engineRunning ? 'var(--green)' : 'var(--red)',
-            display: 'inline-block',
-            marginRight: 4,
-          }}
-        />
+        <span className={`mr-1 inline-block h-1.5 w-1.5 rounded-full ${engineRunning ? 'bg-emerald-500' : 'bg-destructive'}`} />
         Engine {engineRunning ? 'running' : 'stopped'}
       </StatusItem>
       <StatusItem label="Context">{contextName}</StatusItem>
       <StatusItem label="API">{apiVersion}</StatusItem>
-      {serverVersion !== '—' && (
-        <StatusItem label="Docker">{serverVersion}</StatusItem>
-      )}
-      <div style={{ marginLeft: 'auto' }}>
+      {serverVersion !== '—' && <StatusItem label="Docker">{serverVersion}</StatusItem>}
+      <div className="ml-auto">
         <StatusItem label="Runtime">runc</StatusItem>
       </div>
     </div>
   );
 }
 
-function StatusItem({
-  label,
-  children,
-}: {
-  label?: string;
-  children: React.ReactNode;
-}) {
+function StatusItem({ label, children }: { label?: string; children: React.ReactNode }) {
   return (
-    <span
-      className="mono"
-      style={{
-        fontSize: 10.5,
-        color: 'var(--text-2)',
-        display: 'flex',
-        alignItems: 'center',
-      }}
-    >
-      {label && (
-        <span style={{ color: 'var(--text-2)', marginRight: 4 }}>{label}:</span>
-      )}
-      <span style={{ color: 'var(--text-1)' }}>{children}</span>
+    <span className="flex items-center font-mono text-[10.5px] text-muted-foreground">
+      {label && <span className="mr-1 text-muted-foreground">{label}:</span>}
+      <span className="text-foreground/80">{children}</span>
     </span>
   );
 }

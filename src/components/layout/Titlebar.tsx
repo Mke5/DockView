@@ -203,56 +203,20 @@ export default function Titlebar() {
           } as React.CSSProperties
         }
       >
-        <div
-          style={{
-            display: 'flex',
-            alignItems: 'center',
-            gap: 7,
-            width: '100%',
-            height: 26,
-            padding: '0 10px',
-            borderRadius: 4,
-            background: 'var(--bg3)',
-            border: '1px solid var(--border-md)',
-          }}
-        >
-          <Search size={12} color="var(--text-2)" />
+        <div className="flex h-7 w-full items-center gap-2 rounded-md border border-border bg-muted px-2.5">
+          <Search className="h-3 w-3 text-muted-foreground" />
           <input
             value={searchQuery}
             onChange={(e) => setSearchQuery(e.target.value)}
             placeholder="Search containers, images…"
-            className="mono"
-            style={{
-              flex: 1,
-              background: 'transparent',
-              border: 'none',
-              outline: 'none',
-              fontSize: 11.5,
-              color: 'var(--text-0)',
-            }}
+            className="mono flex-1 bg-transparent text-[11.5px] text-foreground outline-none placeholder:text-muted-foreground"
           />
           {searchQuery ? (
-            <button
-              className="btn-icon"
-              style={{ width: 16, height: 16 }}
-              onClick={() => setSearchQuery('')}
-            >
-              <X size={10} />
+            <button className="flex h-4 w-4 items-center justify-center rounded text-muted-foreground hover:text-foreground" onClick={() => setSearchQuery('')}>
+              <X className="h-2.5 w-2.5" />
             </button>
           ) : (
-            <span
-              className="mono"
-              style={{
-                fontSize: 9,
-                color: 'var(--text-2)',
-                background: 'var(--bg4)',
-                border: '1px solid var(--border-md)',
-                borderRadius: 3,
-                padding: '1px 4px',
-              }}
-            >
-              ⌘K
-            </span>
+            <span className="rounded border border-border bg-muted px-1 py-0.5 font-mono text-[9px] text-muted-foreground">⌘K</span>
           )}
         </div>
       </div>
@@ -306,7 +270,7 @@ export default function Titlebar() {
         {/* Notifications */}
         <div ref={notifRef} style={{ position: 'relative' }}>
           <button
-            className="btn-icon"
+            className="flex h-8 w-8 items-center justify-center rounded-md text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
             style={{ position: 'relative' }}
             onClick={() => {
               setShowNotifs((v) => !v);
@@ -369,7 +333,7 @@ export default function Titlebar() {
                   Notifications
                 </span>
                 <button
-                  className="btn-ghost"
+                  className="text-[11px] text-muted-foreground hover:text-foreground"
                   style={{ fontSize: 11 }}
                   onClick={clearAll}
                 >
@@ -432,8 +396,7 @@ export default function Titlebar() {
                       </div>
                     </div>
                     <button
-                      className="btn-icon"
-                      style={{ width: 18, height: 18, flexShrink: 0 }}
+                      className="flex h-5 w-5 shrink-0 items-center justify-center rounded text-muted-foreground hover:text-foreground"
                       onClick={() => remove(n.id)}
                     >
                       <X size={10} />
@@ -445,7 +408,7 @@ export default function Titlebar() {
           )}
         </div>
 
-        <button className="btn-icon" onClick={() => setActiveView('settings')}>
+        <button className="flex h-8 w-8 items-center justify-center rounded-md text-muted-foreground transition-colors hover:bg-muted hover:text-foreground" onClick={() => setActiveView('settings')}>
           <Settings size={14} />
         </button>
       </div>

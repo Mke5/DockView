@@ -1,549 +1,170 @@
 import { useState } from 'react';
-import {
-  Archive,
-  Plus,
-  RefreshCw,
-  Trash2,
-  UploadCloud,
-  DownloadCloud,
-} from 'lucide-react';
-import {
-  RegistryAccount,
-  RegistryRepo,
-  useAppStore,
-  useRegistryStore,
-} from '../../store';
+import { Archive, Plus, RefreshCw, Trash2, UploadCloud, DownloadCloud } from 'lucide-react';
+import { Button } from '@/components/ui/button';
+import { Input } from '@/components/ui/input';
+import { Badge } from '@/components/ui/badge';
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
+import { RegistryAccount, RegistryRepo, useAppStore, useRegistryStore } from '../../store';
 import { Modal, Field, ViewHeader, Spinner } from '../shared/ui';
 import { useResizeXRight } from '../shared/useResize';
 import { isTauri } from '../../backend/utils';
 import { invoke } from '@tauri-apps/api/core';
 
 export default function RegistryView() {
-  const {
-    accounts,
-    selectedAccountId,
-    selectedRepoId,
-    searchQuery,
-    selectAccount,
-    selectRepo,
-    setSearchQuery,
-    connectAccount,
-    addAccount,
-    deleteRepo,
-  } = useRegistryStore();
+  const { accounts, selectedAccountId, selectedRepoId, searchQuery, selectAccount, selectRepo, setSearchQuery, connectAccount, addAccount, deleteRepo } = useRegistryStore();
   const { searchQuery: globalSearch } = useAppStore();
 
   const [showAddRegistry, setShowAddRegistry] = useState(false);
   const [showPushModal, setShowPushModal] = useState(false);
-  const [pullModal, setPullModal] = useState<{
-    repo: RegistryRepo;
-    account: RegistryAccount;
-  } | null>(null);
+  const [pullModal, setPullModal] = useState<{ repo: RegistryRepo; account: RegistryAccount } | null>(null);
   const [connectingId, setConnectingId] = useState<string | null>(null);
 
   const detail = useResizeXRight(300, 240, 520);
   const effectiveSearch = searchQuery || globalSearch;
-  const activeAccount =
-    accounts.find((a) => a.id === selectedAccountId) ?? null;
-  const selectedRepo =
-    activeAccount?.repos.find((r) => r.id === selectedRepoId) ?? null;
+  const activeAccount = accounts.find((a) => a.id === selectedAccountId) ?? null;
+  const selectedRepo = activeAccount?.repos.find((r) => r.id === selectedRepoId) ?? null;
 
-  const filteredRepos = (activeAccount?.repos ?? []).filter(
-    (r) =>
-      !effectiveSearch ||
-      r.name.toLowerCase().includes(effectiveSearch.toLowerCase()) ||
-      r.description.toLowerCase().includes(effectiveSearch.toLowerCase())
-  );
+  const filteredRepos = (activeAccount?.repos ?? []).filter((r) => !effectiveSearch || r.name.toLowerCase().includes(effectiveSearch.toLowerCase()) || r.description.toLowerCase().includes(effectiveSearch.toLowerCase()));
 
   async function handleConnect(id: string) {
     setConnectingId(id);
     try {
       if (isTauri()) {
         const account = accounts.find((a) => a.id === id);
-        if (account)
-          await invoke('registry_login', {
-            registry: account.namespace,
-            username: account.username || '',
-            password: '',
-          });
+        if (account) await invoke('registry_login', { registry: account.namespace, username: account.username || '', password: '' });
       }
-      setTimeout(() => {
-        connectAccount(id);
-        setConnectingId(null);
-      }, 1000);
-    } catch {
-      setConnectingId(null);
-    }
+      setTimeout(() => { connectAccount(id); setConnectingId(null); }, 1000);
+    } catch { setConnectingId(null); }
   }
 
-  const REGISTRY_ICONS: Record<string, string> = {
-    'docker.io': '🐳',
-    'ghcr.io': '🐙',
-    'gcr.io': '☁️',
-    ecr: '🟧',
-  };
+  const REGISTRY_ICONS: Record<string, string> = { 'docker.io': '🐳', 'ghcr.io': '🐙', 'gcr.io': '☁️', ecr: '🟧' };
 
   return (
-    <div
-      style={{
-        display: 'flex',
-        flexDirection: 'column',
-        flex: 1,
-        overflow: 'hidden',
-      }}
-    >
-      <ViewHeader
-        title="Registry"
-        subtitle={`${accounts.length} registries · ${accounts.filter((a) => a.status === 'connected').length} connected · ${accounts.reduce((a, r) => a + r.repos.length, 0)} repositories`}
-      />
-
-      <div style={{ display: 'flex', flex: 1, overflow: 'hidden' }}>
-        {/* Registry list — left panel */}
-        <div
-          style={{
-            width: 200,
-            flexShrink: 0,
-            borderRight: '1px solid var(--border)',
-            display: 'flex',
-            flexDirection: 'column',
-            overflow: 'hidden',
-          }}
-        >
-          <div
-            style={{
-              padding: '8px 8px 4px',
-              borderBottom: '1px solid var(--border)',
-            }}
-          >
-            <button
-              className="btn btn-primary"
-              style={{
-                width: '100%',
-                justifyContent: 'center',
-                fontSize: 11.5,
-              }}
-              onClick={() => setShowAddRegistry(true)}
-            >
-              <Plus size={13} /> Add registry
-            </button>
+    <div className="flex flex-1 flex-col overflow-hidden">
+      <ViewHeader title="Registry" subtitle={`${accounts.length} registries · ${accounts.filter((a) => a.status === 'connected').length} connected · ${accounts.reduce((a, r) => a + r.repos.length, 0)} repositories`} />
+      <div className="flex flex-1 overflow-hidden">
+        <div className="flex w-[200px] shrink-0 flex-col overflow-hidden border-r border-border">
+          <div className="border-b border-border p-2">
+            <Button size="sm" className="w-full justify-center text-[11.5px]" onClick={() => setShowAddRegistry(true)}><Plus className="mr-1 h-3.5 w-3.5" /> Add registry</Button>
           </div>
-          <div style={{ flex: 1, overflowY: 'auto', padding: 6 }}>
+          <div className="flex-1 overflow-y-auto p-1.5">
             {accounts.map((acc) => (
-              <button
-                key={acc.id}
-                className={
-                  'nav-item' + (selectedAccountId === acc.id ? ' active' : '')
-                }
-                onClick={() => selectAccount(acc.id)}
-              >
-                <span style={{ fontSize: 16, flexShrink: 0 }}>
-                  {REGISTRY_ICONS[acc.namespace] ?? '📦'}
-                </span>
-                <div style={{ flex: 1, minWidth: 0, textAlign: 'left' }}>
-                  <div
-                    style={{
-                      fontSize: 12.5,
-                      fontWeight: 500,
-                      color: 'var(--text-0)',
-                      overflow: 'hidden',
-                      textOverflow: 'ellipsis',
-                      whiteSpace: 'nowrap',
-                    }}
-                  >
-                    {acc.name}
-                  </div>
-                  <div
-                    className="mono"
-                    style={{ fontSize: 9.5, color: 'var(--text-2)' }}
-                  >
-                    {acc.namespace}
-                  </div>
+              <button key={acc.id} onClick={() => selectAccount(acc.id)} className={`flex w-full items-center gap-2 rounded-md px-2 py-1.5 text-left transition-colors hover:bg-muted ${selectedAccountId === acc.id ? 'bg-muted text-foreground' : 'text-muted-foreground'}`}>
+                <span className="shrink-0 text-base">{REGISTRY_ICONS[acc.namespace] ?? '📦'}</span>
+                <div className="min-w-0 flex-1 text-left">
+                  <div className="truncate text-[12.5px] font-medium text-foreground">{acc.name}</div>
+                  <div className="truncate font-mono text-[9.5px] text-muted-foreground">{acc.namespace}</div>
                 </div>
-                <span
-                  className={'badge badge-' + acc.status}
-                  style={{ fontSize: 9, padding: '1px 5px' }}
-                >
-                  {acc.status === 'connected' ? '●' : '○'}
-                </span>
+                <Badge variant={acc.status === 'connected' ? 'default' : 'secondary'} className="text-[9px] px-1.5 py-0.5">{acc.status === 'connected' ? '●' : '○'}</Badge>
               </button>
             ))}
           </div>
         </div>
 
-        {/* Repo list — middle panel */}
-        <div
-          style={{
-            flex: 1,
-            display: 'flex',
-            flexDirection: 'column',
-            overflow: 'hidden',
-          }}
-        >
-          <div className="toolbar">
+        <div className="flex flex-1 flex-col overflow-hidden">
+          <div className="flex items-center gap-2 border-b border-border px-4 py-2">
             {activeAccount ? (
               <>
-                <input
-                  className="input mono"
-                  style={{ flex: 1, maxWidth: 260 }}
-                  placeholder={'Search ' + activeAccount.namespace + '…'}
-                  value={searchQuery}
-                  onChange={(e) => setSearchQuery(e.target.value)}
-                />
+                <Input className="max-w-[260px] flex-1 font-mono" placeholder={`Search ${activeAccount.namespace}…`} value={searchQuery} onChange={(e) => setSearchQuery(e.target.value)} />
                 {activeAccount.status === 'connected' && (
                   <>
-                    <button
-                      className="btn btn-primary"
-                      onClick={() => setShowPushModal(true)}
-                    >
-                      <UploadCloud size={13} /> Push
-                    </button>
-                    <button className="btn">
-                      <Plus size={13} /> New repo
-                    </button>
+                    <Button size="sm" onClick={() => setShowPushModal(true)}><UploadCloud className="mr-1 h-3.5 w-3.5" /> Push</Button>
+                    <Button size="sm" variant="outline"><Plus className="mr-1 h-3.5 w-3.5" /> New repo</Button>
                   </>
                 )}
-                <button className="btn">
-                  <RefreshCw size={13} />
-                </button>
+                <Button size="sm" variant="ghost" className="ml-auto"><RefreshCw className="h-3.5 w-3.5" /></Button>
               </>
             ) : (
-              <span
-                className="mono"
-                style={{ fontSize: 12, color: 'var(--text-2)' }}
-              >
-                Select a registry
-              </span>
+              <span className="font-mono text-[12px] text-muted-foreground">Select a registry</span>
             )}
           </div>
 
-          <div style={{ flex: 1, overflow: 'auto' }}>
+          <div className="flex-1 overflow-auto">
             {!activeAccount ? (
-              <div className="empty-state">
-                <Archive size={28} style={{ opacity: 0.3 }} />
+              <div className="flex flex-col items-center gap-3 py-16 text-muted-foreground">
+                <Archive className="h-7 w-7 opacity-30" />
                 <span>Select a registry to view repositories</span>
               </div>
             ) : activeAccount.status !== 'connected' ? (
-              <div className="empty-state">
-                <div
-                  style={{
-                    width: 44,
-                    height: 44,
-                    borderRadius: '50%',
-                    background: 'var(--amber-dim)',
-                    border: '1px solid rgba(245,166,35,0.2)',
-                    display: 'flex',
-                    alignItems: 'center',
-                    justifyContent: 'center',
-                  }}
-                >
-                  <span style={{ color: 'var(--amber)', fontSize: 20 }}>⚠</span>
-                </div>
-                <div style={{ fontSize: 13, color: 'var(--text-1)' }}>
-                  Registry disconnected
-                </div>
-                <button
-                  className="btn btn-primary"
-                  onClick={() => void handleConnect(activeAccount.id)}
-                >
-                  {connectingId === activeAccount.id ? (
-                    <>
-                      <Spinner size={13} /> Connecting…
-                    </>
-                  ) : (
-                    'Connect'
-                  )}
-                </button>
+              <div className="flex flex-col items-center gap-3 py-16 text-muted-foreground">
+                <div className="flex h-11 w-11 items-center justify-center rounded-full border border-amber-500/20 bg-amber-500/10 text-xl text-amber-500">⚠</div>
+                <div className="text-[13px] text-foreground">Registry disconnected</div>
+                <Button size="sm" onClick={() => void handleConnect(activeAccount.id)}>
+                  {connectingId === activeAccount.id ? <><Spinner size={13} /> Connecting…</> : 'Connect'}
+                </Button>
               </div>
             ) : filteredRepos.length === 0 ? (
-              <div className="empty-state">
-                <span>No repositories found</span>
-              </div>
+              <div className="flex flex-col items-center gap-3 py-16 text-muted-foreground"><span>No repositories found</span></div>
             ) : (
-              <table style={{ width: '100%', borderCollapse: 'collapse' }}>
-                <thead className="tbl-head">
-                  <tr>
-                    <th>Repository</th>
-                    <th>Tags</th>
-                    <th>Last pushed</th>
-                    <th>Visibility</th>
-                    <th style={{ width: 80 }}></th>
-                  </tr>
-                </thead>
-                <tbody>
+              <Table>
+                <TableHeader>
+                  <TableRow>
+                    <TableHead>Repository</TableHead><TableHead>Tags</TableHead><TableHead>Last pushed</TableHead><TableHead>Visibility</TableHead><TableHead className="w-[80px]"></TableHead>
+                  </TableRow>
+                </TableHeader>
+                <TableBody>
                   {filteredRepos.map((repo) => (
-                    <tr
-                      key={repo.id}
-                      className={
-                        'tbl-row' +
-                        (selectedRepoId === repo.id ? ' selected' : '')
-                      }
-                      onClick={() =>
-                        selectRepo(selectedRepoId === repo.id ? null : repo.id)
-                      }
-                    >
-                      <td>
-                        <div
-                          className="mono"
-                          style={{
-                            fontSize: 12,
-                            fontWeight: 500,
-                            color: 'var(--text-0)',
-                          }}
-                        >
-                          {repo.name}
+                    <TableRow key={repo.id} className={selectedRepoId === repo.id ? 'bg-muted' : ''} onClick={() => selectRepo(selectedRepoId === repo.id ? null : repo.id)}>
+                      <TableCell>
+                        <div className="font-mono text-[12px] font-medium text-foreground">{repo.name}</div>
+                        {repo.description && <div className="mt-0.5 text-[11px] text-muted-foreground">{repo.description}</div>}
+                      </TableCell>
+                      <TableCell><Badge variant="secondary" className="font-mono text-[10px]">{repo.tags.length} tags</Badge></TableCell>
+                      <TableCell><span className="font-mono text-[11px] text-muted-foreground">{repo.lastPushed}</span></TableCell>
+                      <TableCell><Badge variant={repo.isPrivate ? 'secondary' : 'default'}>{repo.isPrivate ? 'private' : 'public'}</Badge></TableCell>
+                      <TableCell onClick={(e) => e.stopPropagation()}>
+                        <div className="flex gap-1">
+                          <Button size="icon-sm" variant="ghost" title="Pull" onClick={() => setPullModal({ repo, account: activeAccount })}><DownloadCloud className="h-3 w-3" /></Button>
+                          <Button size="icon-sm" variant="ghost" title="Push" onClick={() => setShowPushModal(true)}><UploadCloud className="h-3 w-3" /></Button>
+                          <Button size="icon-sm" variant="ghost" className="text-destructive" title="Delete" onClick={() => { if (confirm('Delete repo ' + repo.name + '?')) deleteRepo(activeAccount.id, repo.id); }}><Trash2 className="h-3 w-3" /></Button>
                         </div>
-                        {repo.description && (
-                          <div
-                            style={{
-                              fontSize: 11,
-                              color: 'var(--text-2)',
-                              marginTop: 2,
-                            }}
-                          >
-                            {repo.description}
-                          </div>
-                        )}
-                      </td>
-                      <td>
-                        <span className="tag mono">
-                          {repo.tags.length} tags
-                        </span>
-                      </td>
-                      <td>
-                        <span
-                          className="mono"
-                          style={{ fontSize: 11, color: 'var(--text-2)' }}
-                        >
-                          {repo.lastPushed}
-                        </span>
-                      </td>
-                      <td>
-                        <span
-                          className={
-                            'badge badge-' +
-                            (repo.isPrivate ? 'stopped' : 'info')
-                          }
-                        >
-                          {repo.isPrivate ? 'private' : 'public'}
-                        </span>
-                      </td>
-                      <td onClick={(e) => e.stopPropagation()}>
-                        <div style={{ display: 'flex', gap: 3 }}>
-                          <button
-                            className="btn-icon"
-                            title="Pull"
-                            onClick={() =>
-                              setPullModal({ repo, account: activeAccount })
-                            }
-                          >
-                            <DownloadCloud size={12} />
-                          </button>
-                          <button
-                            className="btn-icon"
-                            title="Push"
-                            onClick={() => setShowPushModal(true)}
-                          >
-                            <UploadCloud size={12} />
-                          </button>
-                          <button
-                            className="btn-icon"
-                            title="Delete"
-                            style={{ color: 'var(--red)' }}
-                            onClick={() => {
-                              if (confirm('Delete repo ' + repo.name + '?'))
-                                deleteRepo(activeAccount.id, repo.id);
-                            }}
-                          >
-                            <Trash2 size={12} />
-                          </button>
-                        </div>
-                      </td>
-                    </tr>
+                      </TableCell>
+                    </TableRow>
                   ))}
-                </tbody>
-              </table>
+                </TableBody>
+              </Table>
             )}
           </div>
 
           {activeAccount?.status === 'connected' && (
-            <div
-              style={{
-                padding: '6px 14px',
-                borderTop: '1px solid var(--border)',
-                background: 'var(--bg1)',
-              }}
-            >
-              <span
-                className="mono"
-                style={{ fontSize: 10, color: 'var(--text-2)' }}
-              >
-                {filteredRepos.length} repositories · synced{' '}
-                {activeAccount.lastSync}
-              </span>
+            <div className="border-t border-border bg-muted/40 px-3.5 py-1.5">
+              <span className="font-mono text-[10px] text-muted-foreground">{filteredRepos.length} repositories · synced {activeAccount.lastSync}</span>
             </div>
           )}
         </div>
 
-        {/* Repo detail panel */}
         {selectedRepo && activeAccount && (
           <>
-            <div
-              ref={detail.handleRef}
-              className="resize-handle"
-              onMouseDown={detail.onMouseDown}
-            />
-            <div className="detail-panel" style={{ width: detail.width }}>
-              <div className="detail-panel-head">
+            <div ref={detail.handleRef} className="w-1 cursor-col-resize bg-border" onMouseDown={detail.onMouseDown} />
+            <div className="flex w-[300px] shrink-0 flex-col overflow-hidden border-l border-border bg-card">
+              <div className="flex items-center justify-between border-b border-border px-4 py-3">
                 <div>
-                  <div
-                    className="mono"
-                    style={{
-                      fontSize: 12.5,
-                      fontWeight: 600,
-                      color: 'var(--text-0)',
-                    }}
-                  >
-                    {selectedRepo.name}
-                  </div>
-                  <div
-                    className="mono"
-                    style={{
-                      fontSize: 10,
-                      color: 'var(--text-2)',
-                      marginTop: 2,
-                    }}
-                  >
-                    {activeAccount.namespace}/{selectedRepo.name}
-                  </div>
+                  <div className="font-mono text-[12.5px] font-semibold text-foreground">{selectedRepo.name}</div>
+                  <div className="mt-0.5 font-mono text-[10px] text-muted-foreground">{activeAccount.namespace}/{selectedRepo.name}</div>
                 </div>
-                <button className="btn-icon" onClick={() => selectRepo(null)}>
-                  ✕
-                </button>
+                <Button size="icon-sm" variant="ghost" onClick={() => selectRepo(null)}>✕</Button>
               </div>
-              <div style={{ flex: 1, overflowY: 'auto', padding: 14 }}>
-                <div
-                  style={{
-                    display: 'flex',
-                    gap: 6,
-                    marginBottom: 14,
-                    flexWrap: 'wrap',
-                  }}
-                >
-                  <span
-                    className={
-                      'badge badge-' +
-                      (selectedRepo.isPrivate ? 'stopped' : 'info')
-                    }
-                  >
-                    {selectedRepo.isPrivate ? 'private' : 'public'}
-                  </span>
-                  {selectedRepo.description && (
-                    <span style={{ fontSize: 12, color: 'var(--text-1)' }}>
-                      {selectedRepo.description}
-                    </span>
-                  )}
+              <div className="flex-1 overflow-y-auto p-3.5">
+                <div className="mb-3.5 flex flex-wrap gap-1.5">
+                  <Badge variant={selectedRepo.isPrivate ? 'secondary' : 'default'}>{selectedRepo.isPrivate ? 'private' : 'public'}</Badge>
+                  {selectedRepo.description && <span className="text-[12px] text-muted-foreground">{selectedRepo.description}</span>}
                 </div>
-                <div
-                  className="mono"
-                  style={{
-                    fontSize: 9.5,
-                    fontWeight: 600,
-                    textTransform: 'uppercase',
-                    letterSpacing: '0.07em',
-                    color: 'var(--text-2)',
-                    marginBottom: 8,
-                  }}
-                >
-                  Tags
-                </div>
-                <div
-                  style={{ display: 'flex', flexDirection: 'column', gap: 4 }}
-                >
+                <div className="mb-2 font-mono text-[9.5px] font-semibold uppercase tracking-wider text-muted-foreground">Tags</div>
+                <div className="flex flex-col gap-1">
                   {selectedRepo.tags.map((tag) => (
-                    <div
-                      key={tag.name}
-                      style={{
-                        display: 'flex',
-                        alignItems: 'center',
-                        gap: 8,
-                        padding: '7px 10px',
-                        borderRadius: 4,
-                        border: '1px solid var(--border)',
-                        background: 'var(--bg3)',
-                      }}
-                    >
-                      <div style={{ flex: 1, minWidth: 0 }}>
-                        <div
-                          className="mono"
-                          style={{
-                            fontSize: 12,
-                            color: 'var(--text-0)',
-                            fontWeight: 500,
-                          }}
-                        >
-                          {tag.name}
-                        </div>
-                        <div
-                          className="mono"
-                          style={{ fontSize: 10, color: 'var(--text-2)' }}
-                        >
-                          {tag.size} · {tag.pushed}
-                        </div>
+                    <div key={tag.name} className="flex items-center gap-2 rounded-md border border-border bg-muted p-2">
+                      <div className="min-w-0 flex-1">
+                        <div className="font-mono text-[12px] font-medium text-foreground">{tag.name}</div>
+                        <div className="font-mono text-[10px] text-muted-foreground">{tag.size} · {tag.pushed}</div>
                       </div>
-                      <button
-                        className="btn-icon"
-                        title="Pull this tag"
-                        onClick={() =>
-                          setPullModal({
-                            repo: selectedRepo,
-                            account: activeAccount,
-                          })
-                        }
-                      >
-                        <DownloadCloud size={12} />
-                      </button>
+                      <Button size="icon-sm" variant="ghost" title="Pull this tag" onClick={() => setPullModal({ repo: selectedRepo, account: activeAccount })}><DownloadCloud className="h-3 w-3" /></Button>
                     </div>
                   ))}
                 </div>
-                <div
-                  style={{
-                    marginTop: 14,
-                    display: 'flex',
-                    flexDirection: 'column',
-                    gap: 6,
-                  }}
-                >
-                  <button
-                    className="btn btn-primary"
-                    style={{ justifyContent: 'center' }}
-                    onClick={() =>
-                      setPullModal({
-                        repo: selectedRepo,
-                        account: activeAccount,
-                      })
-                    }
-                  >
-                    <DownloadCloud size={13} /> Pull latest
-                  </button>
-                  <button
-                    className="btn"
-                    style={{ justifyContent: 'center' }}
-                    onClick={() => setShowPushModal(true)}
-                  >
-                    <UploadCloud size={13} /> Push image
-                  </button>
-                  <button
-                    className="btn btn-danger"
-                    style={{ justifyContent: 'center' }}
-                    onClick={() => {
-                      if (confirm('Delete ' + selectedRepo.name + '?')) {
-                        deleteRepo(activeAccount.id, selectedRepo.id);
-                        selectRepo(null);
-                      }
-                    }}
-                  >
-                    <Trash2 size={13} /> Delete repo
-                  </button>
+                <div className="mt-4 flex flex-col gap-1.5">
+                  <Button className="w-full justify-center" onClick={() => setPullModal({ repo: selectedRepo, account: activeAccount })}><DownloadCloud className="mr-1.5 h-3.5 w-3.5" /> Pull latest</Button>
+                  <Button className="w-full justify-center" variant="outline" onClick={() => setShowPushModal(true)}><UploadCloud className="mr-1.5 h-3.5 w-3.5" /> Push image</Button>
+                  <Button className="w-full justify-center" variant="destructive" onClick={() => { if (confirm('Delete ' + selectedRepo.name + '?')) { deleteRepo(activeAccount.id, selectedRepo.id); selectRepo(null); } }}><Trash2 className="mr-1.5 h-3.5 w-3.5" /> Delete repo</Button>
                 </div>
               </div>
             </div>
@@ -551,39 +172,15 @@ export default function RegistryView() {
         )}
       </div>
 
-      {showAddRegistry && (
-        <AddRegistryModal
-          onClose={() => setShowAddRegistry(false)}
-          onAdd={addAccount}
-        />
-      )}
-      {showPushModal && (
-        <PushImageModal
-          onClose={() => setShowPushModal(false)}
-          accounts={accounts.filter((a) => a.status === 'connected')}
-        />
-      )}
-      {pullModal && (
-        <PullRepoModal
-          repo={pullModal.repo}
-          account={pullModal.account}
-          onClose={() => setPullModal(null)}
-        />
-      )}
+      {showAddRegistry && <AddRegistryModal onClose={() => setShowAddRegistry(false)} onAdd={addAccount} />}
+      {showPushModal && <PushImageModal onClose={() => setShowPushModal(false)} accounts={accounts.filter((a) => a.status === 'connected')} />}
+      {pullModal && <PullRepoModal repo={pullModal.repo} account={pullModal.account} onClose={() => setPullModal(null)} />}
     </div>
   );
 }
 
-function AddRegistryModal({
-  onClose,
-  onAdd,
-}: {
-  onClose: () => void;
-  onAdd: (a: RegistryAccount) => void;
-}) {
-  const [type, setType] = useState<'dockerhub' | 'ghcr' | 'custom'>(
-    'dockerhub'
-  );
+function AddRegistryModal({ onClose, onAdd }: { onClose: () => void; onAdd: (a: RegistryAccount) => void }) {
+  const [type, setType] = useState<'dockerhub' | 'ghcr' | 'custom'>('dockerhub');
   const [username, setUsername] = useState('');
   const [password, setPassword] = useState('');
   const [url, setUrl] = useState('');
@@ -591,139 +188,53 @@ function AddRegistryModal({
   const [connecting, setConnecting] = useState(false);
 
   async function handleConnect() {
-    if (!username.trim()) {
-      setError('Username is required.');
-      return;
-    }
+    if (!username.trim()) { setError('Username is required.'); return; }
     setConnecting(true);
     try {
-      const namespace =
-        type === 'dockerhub'
-          ? 'docker.io'
-          : type === 'ghcr'
-            ? 'ghcr.io'
-            : url.trim();
-      if (isTauri())
-        await invoke('registry_login', {
-          registry: namespace,
-          username: username.trim(),
-          password: password,
-        });
-      onAdd({
-        id: 'reg-' + type + '-' + Date.now(),
-        name:
-          type === 'dockerhub'
-            ? 'Docker Hub'
-            : type === 'ghcr'
-              ? 'GitHub Container Registry'
-              : url.trim(),
-        namespace,
-        username: username.trim(),
-        status: 'connected',
-        lastSync: 'just now',
-        repos: [],
-        isDefault: false,
-      });
+      const namespace = type === 'dockerhub' ? 'docker.io' : type === 'ghcr' ? 'ghcr.io' : url.trim();
+      if (isTauri()) await invoke('registry_login', { registry: namespace, username: username.trim(), password });
+      onAdd({ id: 'reg-' + type + '-' + Date.now(), name: type === 'dockerhub' ? 'Docker Hub' : type === 'ghcr' ? 'GitHub Container Registry' : url.trim(), namespace, username: username.trim(), status: 'connected', lastSync: 'just now', repos: [], isDefault: false });
       onClose();
-    } catch (e: unknown) {
-      setError(e instanceof Error ? e.message : String(e));
-      setConnecting(false);
-    }
+    } catch (e: unknown) { setError(e instanceof Error ? e.message : String(e)); setConnecting(false); }
   }
 
   return (
-    <Modal
-      title="Add registry"
-      onClose={onClose}
-      width={440}
-      footer={
-        <>
-          <button className="btn" onClick={onClose}>
-            Cancel
-          </button>
-          <button
-            className="btn btn-primary"
-            onClick={() => void handleConnect()}
-            disabled={connecting}
-          >
-            {connecting ? (
-              <>
-                <Spinner size={13} /> Connecting…
-              </>
-            ) : (
-              'Connect'
-            )}
-          </button>
-        </>
-      }
-    >
-      <div style={{ display: 'flex', flexDirection: 'column', gap: 14 }}>
+    <Modal title="Add registry" onClose={onClose} width={440} footer={
+      <>
+        <Button variant="outline" onClick={onClose}>Cancel</Button>
+        <Button onClick={() => void handleConnect()} disabled={connecting}>
+          {connecting ? <><Spinner size={13} /> Connecting…</> : 'Connect'}
+        </Button>
+      </>
+    }>
+      <div className="flex flex-col gap-3.5">
         <Field label="Registry type">
-          <div style={{ display: 'flex', gap: 6 }}>
+          <div className="flex gap-1.5">
             {(['dockerhub', 'ghcr', 'custom'] as const).map((t) => (
-              <button
-                key={t}
-                className={'filter-tab' + (type === t ? ' active' : '')}
-                onClick={() => setType(t)}
-              >
-                {t === 'dockerhub'
-                  ? 'Docker Hub'
-                  : t === 'ghcr'
-                    ? 'GitHub'
-                    : 'Custom'}
-              </button>
+              <Button key={t} size="sm" variant={type === t ? 'default' : 'outline'} onClick={() => setType(t)}>
+                {t === 'dockerhub' ? 'Docker Hub' : t === 'ghcr' ? 'GitHub' : 'Custom'}
+              </Button>
             ))}
           </div>
         </Field>
         {type === 'custom' && (
           <Field label="Registry URL" hint="e.g. registry.example.com">
-            <input
-              className="input mono"
-              value={url}
-              onChange={(e) => setUrl(e.target.value)}
-              placeholder="registry.example.com"
-            />
+            <Input className="font-mono" value={url} onChange={(e) => setUrl(e.target.value)} placeholder="registry.example.com" />
           </Field>
         )}
         <Field label="Username">
-          <input
-            className={'input' + (error ? ' error' : '')}
-            value={username}
-            onChange={(e) => {
-              setUsername(e.target.value);
-              setError('');
-            }}
-            placeholder="your-username"
-            autoFocus
-          />
+          <Input className={error ? 'border-destructive' : ''} value={username} onChange={(e) => { setUsername(e.target.value); setError(''); }} placeholder="your-username" autoFocus />
         </Field>
-        <Field
-          label="Password / Access Token"
-          hint="Token is stored securely in system keychain"
-        >
-          <input
-            className="input"
-            type="password"
-            value={password}
-            onChange={(e) => setPassword(e.target.value)}
-            placeholder="••••••••"
-          />
+        <Field label="Password / Access Token" hint="Token is stored securely in system keychain">
+          <Input type="password" value={password} onChange={(e) => setPassword(e.target.value)} placeholder="••••••••" />
         </Field>
-        {error && (
-          <div style={{ color: 'var(--red)', fontSize: 12 }}>{error}</div>
-        )}
+        {error && <div className="text-[12px] text-destructive">{error}</div>}
       </div>
     </Modal>
   );
 }
 
-function PushImageModal({
-  onClose,
-  accounts,
-}: {
-  onClose: () => void;
-  accounts: RegistryAccount[];
-}) {
+function PushImageModal({ onClose, accounts }: { onClose: () => void; accounts: RegistryAccount[] }) {
   const [accountId, setAccountId] = useState(accounts[0]?.id ?? '');
   const [localImage, setLocalImage] = useState('');
   const [tag, setTag] = useState('latest');
@@ -734,227 +245,80 @@ function PushImageModal({
   const [error, setError] = useState('');
 
   async function handlePush() {
-    if (!localImage.trim() || !repoName.trim()) {
-      setError('Image and repository name are required.');
-      return;
-    }
-    setPushing(true);
-    setProgress(0);
-    setError('');
+    if (!localImage.trim() || !repoName.trim()) { setError('Image and repository name are required.'); return; }
+    setPushing(true); setProgress(0); setError('');
     const account = accounts.find((a) => a.id === accountId);
-    const dest =
-      (account?.namespace ?? 'docker.io') +
-      '/' +
-      repoName.trim() +
-      ':' +
-      (tag.trim() || 'latest');
+    const dest = (account?.namespace ?? 'docker.io') + '/' + repoName.trim() + ':' + (tag.trim() || 'latest');
     try {
-      if (isTauri())
-        await invoke('image_push', {
-          image: localImage.trim(),
-          destination: dest,
-        });
+      if (isTauri()) await invoke('image_push', { image: localImage.trim(), destination: dest });
       let p = 0;
       const iv = setInterval(() => {
         p += Math.random() * 12 + 4;
         setProgress(Math.min(p, 100));
-        if (p >= 100) {
-          clearInterval(iv);
-          setDone(true);
-          setPushing(false);
-        }
+        if (p >= 100) { clearInterval(iv); setDone(true); setPushing(false); }
       }, 180);
-    } catch (e: unknown) {
-      setError(e instanceof Error ? e.message : String(e));
-      setPushing(false);
-    }
+    } catch (e: unknown) { setError(e instanceof Error ? e.message : String(e)); setPushing(false); }
   }
 
   return (
-    <Modal
-      title="Push image"
-      onClose={onClose}
-      width={480}
-      footer={
-        done ? (
-          <button className="btn btn-primary" onClick={onClose}>
-            Done
-          </button>
-        ) : (
-          <>
-            <button className="btn" onClick={onClose}>
-              Cancel
-            </button>
-            <button
-              className="btn btn-primary"
-              onClick={() => void handlePush()}
-              disabled={pushing}
-            >
-              {pushing ? (
-                <>
-                  <Spinner size={13} /> Pushing…
-                </>
-              ) : (
-                <>
-                  <UploadCloud size={13} /> Push
-                </>
-              )}
-            </button>
-          </>
-        )
-      }
-    >
+    <Modal title="Push image" onClose={onClose} width={480} footer={
+      done ? (<Button onClick={onClose}>Done</Button>) : (
+        <>
+          <Button variant="outline" onClick={onClose}>Cancel</Button>
+          <Button onClick={() => void handlePush()} disabled={pushing}>
+            {pushing ? <><Spinner size={13} /> Pushing…</> : <><UploadCloud size={13} /> Push</>}
+          </Button>
+        </>
+      )
+    }>
       {done ? (
-        <div style={{ textAlign: 'center', padding: '20px 0' }}>
-          <div
-            style={{
-              width: 48,
-              height: 48,
-              borderRadius: '50%',
-              background: 'var(--green-dim)',
-              display: 'flex',
-              alignItems: 'center',
-              justifyContent: 'center',
-              margin: '0 auto 12px',
-            }}
-          >
-            <span style={{ color: 'var(--green)', fontSize: 20 }}>✓</span>
-          </div>
-          <div
-            style={{ fontSize: 14, fontWeight: 600, color: 'var(--text-0)' }}
-          >
-            Push complete
-          </div>
+        <div className="py-5 text-center">
+          <div className="mx-auto mb-3 flex h-12 w-12 items-center justify-center rounded-full bg-emerald-500/10 text-xl text-emerald-500">✓</div>
+          <div className="text-[14px] font-semibold text-foreground">Push complete</div>
         </div>
       ) : (
-        <div style={{ display: 'flex', flexDirection: 'column', gap: 14 }}>
+        <div className="flex flex-col gap-3.5">
           <Field label="Registry">
-            <select
-              className="select"
-              value={accountId}
-              onChange={(e) => setAccountId(e.target.value)}
-            >
-              {accounts.map((a) => (
-                <option key={a.id} value={a.id}>
-                  {a.name} ({a.namespace})
-                </option>
-              ))}
+            <select className="h-8 w-full rounded-md border border-input bg-background px-2 text-sm" value={accountId} onChange={(e) => setAccountId(e.target.value)}>
+              {accounts.map((a) => (<option key={a.id} value={a.id}>{a.name} ({a.namespace})</option>))}
             </select>
           </Field>
-          <Field
-            label="Local image"
-            hint="Image name and tag from your local images"
-          >
-            <input
-              className="input mono"
-              value={localImage}
-              onChange={(e) => {
-                setLocalImage(e.target.value);
-                setError('');
-              }}
-              placeholder="nginx:alpine"
-              autoFocus
-            />
+          <Field label="Local image" hint="Image name and tag from your local images">
+            <Input className="font-mono" value={localImage} onChange={(e) => { setLocalImage(e.target.value); setError(''); }} placeholder="nginx:alpine" autoFocus />
           </Field>
-          <div
-            style={{ display: 'grid', gridTemplateColumns: '1fr auto', gap: 8 }}
-          >
+          <div className="grid grid-cols-[1fr_auto] gap-2">
             <Field label="Repository name">
-              <input
-                className="input mono"
-                value={repoName}
-                onChange={(e) => setRepoName(e.target.value)}
-                placeholder="my-app"
-              />
+              <Input className="font-mono" value={repoName} onChange={(e) => setRepoName(e.target.value)} placeholder="my-app" />
             </Field>
             <Field label="Tag">
-              <input
-                className="input mono"
-                style={{ width: 80 }}
-                value={tag}
-                onChange={(e) => setTag(e.target.value)}
-                placeholder="latest"
-              />
+              <Input className="w-20 font-mono" value={tag} onChange={(e) => setTag(e.target.value)} placeholder="latest" />
             </Field>
           </div>
           {repoName && (
-            <div
-              style={{
-                background: 'var(--bg0)',
-                border: '1px solid var(--border)',
-                borderRadius: 4,
-                padding: '8px 12px',
-              }}
-            >
-              <div
-                className="mono"
-                style={{
-                  fontSize: 9.5,
-                  color: 'var(--text-2)',
-                  textTransform: 'uppercase',
-                  marginBottom: 4,
-                }}
-              >
-                Destination
-              </div>
-              <div
-                className="mono"
-                style={{ fontSize: 12, color: 'var(--text-0)' }}
-              >
-                {accounts.find((a) => a.id === accountId)?.namespace ??
-                  'docker.io'}
-                /{repoName}:{tag || 'latest'}
-              </div>
+            <div className="rounded-md border border-border bg-muted p-2.5">
+              <div className="mb-1 font-mono text-[9.5px] uppercase text-muted-foreground">Destination</div>
+              <div className="font-mono text-[12px] text-foreground">{accounts.find((a) => a.id === accountId)?.namespace ?? 'docker.io'}/{repoName}:{tag || 'latest'}</div>
             </div>
           )}
           {pushing && (
             <div>
-              <div
-                style={{
-                  display: 'flex',
-                  justifyContent: 'space-between',
-                  marginBottom: 5,
-                }}
-              >
-                <span
-                  className="mono"
-                  style={{ fontSize: 11, color: 'var(--text-1)' }}
-                >
-                  Pushing layers…
-                </span>
-                <span
-                  className="mono"
-                  style={{ fontSize: 11, color: 'var(--blue)' }}
-                >
-                  {Math.round(progress)}%
-                </span>
+              <div className="mb-1.5 flex justify-between">
+                <span className="font-mono text-[11px] text-muted-foreground">Pushing layers…</span>
+                <span className="font-mono text-[11px] text-primary">{Math.round(progress)}%</span>
               </div>
-              <div className="progress-track">
-                <div
-                  className="progress-fill"
-                  style={{ width: progress + '%' }}
-                />
+              <div className="h-1.5 w-full overflow-hidden rounded-full bg-muted">
+                <div className="h-full bg-primary transition-all" style={{ width: progress + '%' }} />
               </div>
             </div>
           )}
-          {error && (
-            <div style={{ color: 'var(--red)', fontSize: 12 }}>{error}</div>
-          )}
+          {error && <div className="text-[12px] text-destructive">{error}</div>}
         </div>
       )}
     </Modal>
   );
 }
 
-function PullRepoModal({
-  repo,
-  account,
-  onClose,
-}: {
-  repo: RegistryRepo;
-  account: RegistryAccount;
-  onClose: () => void;
-}) {
+function PullRepoModal({ repo, account, onClose }: { repo: RegistryRepo; account: RegistryAccount; onClose: () => void }) {
   const [tag, setTag] = useState(repo.tags[0]?.name ?? 'latest');
   const [pulling, setPulling] = useState(false);
   const [progress, setProgress] = useState(0);
@@ -962,20 +326,13 @@ function PullRepoModal({
   const [error, setError] = useState('');
 
   async function handlePull() {
-    setPulling(true);
-    setProgress(0);
+    setPulling(true); setProgress(0);
     const fullImage = account.namespace + '/' + repo.name + ':' + tag;
     try {
       if (isTauri()) {
         const { pullImageStream } = await import('../../backend/docker');
         const stop = await pullImageStream(fullImage, tag, (chunk) => {
-          if (chunk.done) {
-            setProgress(100);
-            setDone(true);
-            setPulling(false);
-            stop();
-            return;
-          }
+          if (chunk.done) { setProgress(100); setDone(true); setPulling(false); stop(); return; }
           setProgress((p) => Math.min(p + 5, 90));
         });
       } else {
@@ -983,159 +340,52 @@ function PullRepoModal({
         const iv = setInterval(() => {
           p += Math.random() * 14 + 4;
           setProgress(Math.min(p, 100));
-          if (p >= 100) {
-            clearInterval(iv);
-            setDone(true);
-            setPulling(false);
-          }
+          if (p >= 100) { clearInterval(iv); setDone(true); setPulling(false); }
         }, 140);
       }
-    } catch (e: unknown) {
-      setError(e instanceof Error ? e.message : String(e));
-      setPulling(false);
-    }
+    } catch (e: unknown) { setError(e instanceof Error ? e.message : String(e)); setPulling(false); }
   }
 
   return (
-    <Modal
-      title={'Pull ' + repo.name}
-      onClose={onClose}
-      width={420}
-      footer={
-        done ? (
-          <button className="btn btn-primary" onClick={onClose}>
-            Done
-          </button>
-        ) : (
-          <>
-            <button className="btn" onClick={onClose}>
-              Cancel
-            </button>
-            <button
-              className="btn btn-primary"
-              onClick={() => void handlePull()}
-              disabled={pulling}
-            >
-              {pulling ? (
-                <>
-                  <Spinner size={13} /> Pulling…
-                </>
-              ) : (
-                <>
-                  <DownloadCloud size={13} /> Pull
-                </>
-              )}
-            </button>
-          </>
-        )
-      }
-    >
+    <Modal title={`Pull ${repo.name}`} onClose={onClose} width={420} footer={
+      done ? (<Button onClick={onClose}>Done</Button>) : (
+        <>
+          <Button variant="outline" onClick={onClose}>Cancel</Button>
+          <Button onClick={() => void handlePull()} disabled={pulling}>
+            {pulling ? <><Spinner size={13} /> Pulling…</> : <><DownloadCloud size={13} /> Pull</>}
+          </Button>
+        </>
+      )
+    }>
       {done ? (
-        <div style={{ textAlign: 'center', padding: '16px 0' }}>
-          <div
-            style={{
-              width: 48,
-              height: 48,
-              borderRadius: '50%',
-              background: 'var(--green-dim)',
-              display: 'flex',
-              alignItems: 'center',
-              justifyContent: 'center',
-              margin: '0 auto 12px',
-            }}
-          >
-            <span style={{ color: 'var(--green)', fontSize: 20 }}>✓</span>
-          </div>
-          <div
-            style={{ fontSize: 13, fontWeight: 600, color: 'var(--text-0)' }}
-          >
-            Pull complete
-          </div>
-          <div
-            className="mono"
-            style={{ fontSize: 11, color: 'var(--text-2)', marginTop: 4 }}
-          >
-            {account.namespace}/{repo.name}:{tag}
-          </div>
+        <div className="py-4 text-center">
+          <div className="mx-auto mb-3 flex h-12 w-12 items-center justify-center rounded-full bg-emerald-500/10 text-xl text-emerald-500">✓</div>
+          <div className="text-[13px] font-semibold text-foreground">Pull complete</div>
+          <div className="mt-1 font-mono text-[11px] text-muted-foreground">{account.namespace}/{repo.name}:{tag}</div>
         </div>
       ) : (
-        <div style={{ display: 'flex', flexDirection: 'column', gap: 14 }}>
-          <div
-            style={{
-              background: 'var(--bg3)',
-              border: '1px solid var(--border)',
-              borderRadius: 4,
-              padding: '10px 12px',
-            }}
-          >
-            <div
-              className="mono"
-              style={{
-                fontSize: 9.5,
-                color: 'var(--text-2)',
-                textTransform: 'uppercase',
-                marginBottom: 4,
-              }}
-            >
-              Image
-            </div>
-            <div
-              className="mono"
-              style={{ fontSize: 13, color: 'var(--text-0)', fontWeight: 500 }}
-            >
-              {account.namespace}/{repo.name}
-            </div>
+        <div className="flex flex-col gap-3.5">
+          <div className="rounded-md border border-border bg-muted p-2.5">
+            <div className="mb-1 font-mono text-[9.5px] uppercase text-muted-foreground">Image</div>
+            <div className="font-mono text-[13px] font-medium text-foreground">{account.namespace}/{repo.name}</div>
           </div>
           <Field label="Tag">
-            <select
-              className="select"
-              value={tag}
-              onChange={(e) => setTag(e.target.value)}
-            >
-              {repo.tags.length > 0 ? (
-                repo.tags.map((t) => (
-                  <option key={t.name} value={t.name}>
-                    {t.name} ({t.size})
-                  </option>
-                ))
-              ) : (
-                <option value="latest">latest</option>
-              )}
+            <select className="h-8 w-full rounded-md border border-input bg-background px-2 text-sm" value={tag} onChange={(e) => setTag(e.target.value)}>
+              {repo.tags.length > 0 ? repo.tags.map((t) => (<option key={t.name} value={t.name}>{t.name} ({t.size})</option>)) : (<option value="latest">latest</option>)}
             </select>
           </Field>
           {(pulling || progress > 0) && (
             <div>
-              <div
-                style={{
-                  display: 'flex',
-                  justifyContent: 'space-between',
-                  marginBottom: 5,
-                }}
-              >
-                <span
-                  className="mono"
-                  style={{ fontSize: 11, color: 'var(--text-1)' }}
-                >
-                  Downloading…
-                </span>
-                <span
-                  className="mono"
-                  style={{ fontSize: 11, color: 'var(--blue)' }}
-                >
-                  {Math.round(progress)}%
-                </span>
+              <div className="mb-1.5 flex justify-between">
+                <span className="font-mono text-[11px] text-muted-foreground">Downloading…</span>
+                <span className="font-mono text-[11px] text-primary">{Math.round(progress)}%</span>
               </div>
-              <div className="progress-track">
-                <div
-                  className="progress-fill"
-                  style={{ width: progress + '%' }}
-                />
+              <div className="h-1.5 w-full overflow-hidden rounded-full bg-muted">
+                <div className="h-full bg-primary transition-all" style={{ width: progress + '%' }} />
               </div>
             </div>
           )}
-          {error && (
-            <div style={{ color: 'var(--red)', fontSize: 12 }}>{error}</div>
-          )}
+          {error && <div className="text-[12px] text-destructive">{error}</div>}
         </div>
       )}
     </Modal>
