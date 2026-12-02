@@ -1,3 +1,4 @@
+import { Button } from '@/components/ui/button';
 import { Archive, Box, Database, FileText, Hammer, ImageIcon, Layers, Settings, Share2, Terminal } from 'lucide-react';
 import { useAppStore, useContainerStore, useImageStore, useVolumeStore, useNetworkStore, useComposeStore, useBuildStore, ViewSection } from '../../store';
 import { useResizeX } from '../shared/useResize';
@@ -64,12 +65,12 @@ export default function Sidebar() {
                 const badge = getBadge(item.id);
                 const Icon = item.icon;
                 return (
-                  <button key={item.id} onClick={() => setActiveView(item.id)} className={`flex w-full items-center gap-2 rounded-md px-2 py-1.5 text-left text-[12.5px] transition-colors ${active ? 'bg-muted text-foreground' : 'text-muted-foreground hover:bg-muted/50 hover:text-foreground'}`}>
+                  <Button key={item.id} variant={active ? 'secondary' : 'ghost'} size="sm" className={`w-full justify-start gap-2 px-2 py-1.5 text-[12.5px] ${active ? 'bg-muted text-foreground' : 'text-muted-foreground hover:bg-muted/50 hover:text-foreground'}`} onClick={() => setActiveView(item.id)}>
                     <Icon className="h-3.5 w-3.5 shrink-0" />
-                    <span className="flex-1">{item.label}</span>
+                    <span className="flex-1 text-left">{item.label}</span>
                     {badge && <span className="rounded bg-muted px-1.5 py-0.5 font-mono text-[9.5px]" style={{ color: badge.color ?? 'var(--text-2)' }}>{badge.text}</span>}
                     {active && <span className="h-1.5 w-1.5 rounded-full bg-primary" />}
-                  </button>
+                  </Button>
                 );
               })}
             </div>
@@ -86,7 +87,7 @@ export default function Sidebar() {
           <ResourceBar label="MEM" value={(resources.memUsed / resources.memTotal) * 100} color="var(--purple)" unit={`${resources.memUsed}/${resources.memTotal}G`} />
           <ResourceBar label="DISK" value={22} color="var(--amber)" unit={`${resources.disk}G`} />
           <div className="my-2 h-px bg-border" />
-          <button className="flex w-full items-center gap-2 rounded-md px-1 py-1.5 text-left transition-colors hover:bg-muted" onClick={() => setActiveView('settings')}>
+          <Button variant="ghost" size="sm" className="flex w-full items-center gap-2 rounded-md px-1 py-1.5 text-left hover:bg-muted" onClick={() => setActiveView('settings')}>
             <div className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-gradient-to-br from-primary to-violet-500">
               <span className="font-mono text-[9px] font-bold text-white">MK</span>
             </div>
@@ -94,7 +95,7 @@ export default function Sidebar() {
               <div className="truncate text-[11.5px] font-medium text-foreground">mke5</div>
               <div className="truncate font-mono text-[9px] text-muted-foreground">Docker Hub · Free</div>
             </div>
-          </button>
+          </Button>
         </div>
       </div>
       <div ref={handleRef} className="w-1 shrink-0 cursor-col-resize bg-border" onMouseDown={onMouseDown} />

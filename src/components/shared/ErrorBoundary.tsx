@@ -1,4 +1,5 @@
 import React from 'react';
+import { Button } from '@/components/ui/button';
 
 interface Props {
   children: React.ReactNode;
@@ -45,12 +46,12 @@ export class ErrorBoundary extends React.Component<Props, State> {
             >
               {this.state.error?.message}
             </pre>
-            <button
+            <Button
               onClick={() => this.setState({ hasError: false, error: null })}
-              style={{ marginTop: 12, padding: '6px 16px', cursor: 'pointer' }}
+              style={{ marginTop: 12 }}
             >
               Retry
-            </button>
+            </Button>
           </div>
         )
       );

@@ -23,15 +23,15 @@ export function NewBuildModal({
   return (
     <Modal title="Initialize Build Sequence" onClose={onClose}>
       <div className="space-y-6">
-        <div className="flex items-center gap-4 p-4 rounded-2xl bg-brand/5 border border-brand/20 shadow-sm animate-in fade-in duration-500">
-          <div className="w-12 h-12 rounded-xl bg-surface flex items-center justify-center text-brand border border-brand/20 shadow-sm">
+        <div className="flex items-center gap-4 p-4 rounded-2xl bg-muted border border-border shadow-sm animate-in fade-in duration-500">
+          <div className="w-12 h-12 rounded-xl bg-muted flex items-center justify-center text-foreground border border-border shadow-sm">
             <Hammer size={24} />
           </div>
           <div>
-            <h3 className="text-[14px] font-black text-text-primary uppercase tracking-tight leading-none">
+            <h3 className="text-[14px] font-black text-foreground uppercase tracking-tight leading-none">
               Compile Artifact
             </h3>
-            <span className="text-[10px] font-mono text-brand mt-2 inline-block leading-none font-bold">
+            <span className="text-[10px] font-mono text-foreground mt-2 inline-block leading-none font-bold">
               Buildkit Engine v24.0.x
             </span>
           </div>
@@ -64,12 +64,12 @@ export function NewBuildModal({
           label="Source Definition"
           description="Path to the Dockerfile relative to context"
         >
-          <div className="flex items-center gap-3 px-4 h-11 rounded-xl bg-surface-raised border border-border-subtle focus-within:border-brand transition-all">
-            <FileCode size={16} className="text-text-disabled" />
+          <div className="flex items-center gap-3 px-4 h-11 rounded-xl bg-muted border border-border focus-within:border-border transition-all">
+            <FileCode size={16} className="text-muted-foreground" />
             <input
               value={dockerfile}
               onChange={(e) => setDockerfile(e.target.value)}
-              className="flex-1 bg-transparent border-none outline-none text-[12px] font-mono text-text-primary"
+              className="flex-1 bg-transparent border-none outline-none text-[12px] font-mono text-foreground"
             />
           </div>
         </ModalField>
@@ -83,9 +83,9 @@ export function NewBuildModal({
           />
         </div>
 
-        <div className="p-4 rounded-xl bg-surface-sunken border border-border-subtle flex gap-3">
-          <Info size={16} className="text-text-disabled shrink-0" />
-          <p className="text-[10px] text-text-disabled leading-relaxed">
+        <div className="p-4 rounded-xl bg-muted border border-border flex gap-3">
+          <Info size={16} className="text-muted-foreground shrink-0" />
+          <p className="text-[10px] text-muted-foreground leading-relaxed">
             Sequence will be initiated in the current working directory context.
             Ensure all required assets are accessible.
           </p>
@@ -101,7 +101,7 @@ export function NewBuildModal({
           </Button>
           <Button
             variant="primary"
-            className="flex-1 h-11 text-[10px] font-black uppercase tracking-widest shadow-lg shadow-brand/10"
+            className="flex-1 h-11 text-[10px] font-black uppercase tracking-widest shadow-lg "
             onClick={() => {
               onBuild({ imageName, tag, dockerfile, useCache });
               onClose();

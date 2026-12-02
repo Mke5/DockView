@@ -1,4 +1,5 @@
 import React, { useEffect, useRef, useState } from 'react';
+import { Button } from '@/components/ui/button';
 import { Bell, Search, Settings, X } from 'lucide-react';
 import { useAppStore, useNotificationStore } from '../../store';
 import { onDockerEvent } from '../../backend/docker';
@@ -212,9 +213,9 @@ export default function Titlebar() {
             className="mono flex-1 bg-transparent text-[11.5px] text-foreground outline-none placeholder:text-muted-foreground"
           />
           {searchQuery ? (
-            <button className="flex h-4 w-4 items-center justify-center rounded text-muted-foreground hover:text-foreground" onClick={() => setSearchQuery('')}>
+            <Button size="icon-xs" variant="ghost" onClick={() => setSearchQuery('')}>
               <X className="h-2.5 w-2.5" />
-            </button>
+            </Button>
           ) : (
             <span className="rounded border border-border bg-muted px-1 py-0.5 font-mono text-[9px] text-muted-foreground">⌘K</span>
           )}
@@ -269,8 +270,9 @@ export default function Titlebar() {
 
         {/* Notifications */}
         <div ref={notifRef} style={{ position: 'relative' }}>
-          <button
-            className="flex h-8 w-8 items-center justify-center rounded-md text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
+          <Button
+            size="icon-sm"
+            variant="ghost"
             style={{ position: 'relative' }}
             onClick={() => {
               setShowNotifs((v) => !v);
@@ -299,7 +301,7 @@ export default function Titlebar() {
                 {unread}
               </span>
             )}
-          </button>
+          </Button>
           {showNotifs && (
             <div
               style={{
@@ -332,13 +334,14 @@ export default function Titlebar() {
                 >
                   Notifications
                 </span>
-                <button
-                  className="text-[11px] text-muted-foreground hover:text-foreground"
-                  style={{ fontSize: 11 }}
+                <Button
+                  variant="ghost"
+                  size="sm"
+                  className="text-[11px]"
                   onClick={clearAll}
                 >
                   Clear all
-                </button>
+                </Button>
               </div>
               {notifications.length === 0 ? (
                 <div
@@ -395,12 +398,13 @@ export default function Titlebar() {
                         {formatRelative(n.ts)}
                       </div>
                     </div>
-                    <button
-                      className="flex h-5 w-5 shrink-0 items-center justify-center rounded text-muted-foreground hover:text-foreground"
+                    <Button
+                      size="icon-xs"
+                      variant="ghost"
                       onClick={() => remove(n.id)}
                     >
                       <X size={10} />
-                    </button>
+                    </Button>
                   </div>
                 ))
               )}
@@ -408,9 +412,9 @@ export default function Titlebar() {
           )}
         </div>
 
-        <button className="flex h-8 w-8 items-center justify-center rounded-md text-muted-foreground transition-colors hover:bg-muted hover:text-foreground" onClick={() => setActiveView('settings')}>
+        <Button size="icon-sm" variant="ghost" onClick={() => setActiveView('settings')}>
           <Settings size={14} />
-        </button>
+        </Button>
       </div>
     </div>
   );

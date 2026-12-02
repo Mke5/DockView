@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import { Volume } from '../../store';
+import { Button } from '@/components/ui/button';
 import { Modal, ModalField, ModalInput } from '../Modal';
 import { Database, File, Folder, Plus } from 'lucide-react';
 
@@ -107,19 +108,15 @@ export function CreateVolumeModal({
         <ModalField label="Driver" description="Volume driver to use">
           <div className="flex gap-1.5 flex-wrap">
             {DRIVER_OPTIONS.map((d) => (
-              <button
+              <Button
                 key={d}
-                className="px-2.5 py-1 rounded text-[10px] font-mono cursor-pointer border transition-all"
-                style={{
-                  background: driver === d ? 'var(--accent-dim)' : 'var(--bg3)',
-                  borderColor:
-                    driver === d ? 'rgba(0,212,255,0.3)' : 'var(--border)',
-                  color: driver === d ? 'var(--accent)' : 'var(--text-muted)',
-                }}
+                size="sm"
+                variant={driver === d ? 'default' : 'outline'}
+                className="font-mono text-[10px]"
                 onClick={() => setDriver(d)}
               >
                 {d}
-              </button>
+              </Button>
             ))}
           </div>
         </ModalField>
@@ -162,25 +159,9 @@ export function CreateVolumeModal({
               mono
               style={{ flex: 1 }}
             />
-            <button
-              className="px-2.5 py-1.5 rounded text-[10px] font-mono cursor-pointer border transition-all shrink-0"
-              style={{
-                background: 'var(--bg3)',
-                borderColor: 'var(--border)',
-                color: 'var(--text-secondary)',
-              }}
-              onClick={addLabel}
-              onMouseEnter={(e) => {
-                e.currentTarget.style.borderColor = 'var(--accent)';
-                e.currentTarget.style.color = 'var(--accent)';
-              }}
-              onMouseLeave={(e) => {
-                e.currentTarget.style.borderColor = 'var(--border)';
-                e.currentTarget.style.color = 'var(--text-secondary)';
-              }}
-            >
+            <Button size="sm" variant="outline" className="shrink-0 font-mono text-[10px]" onClick={addLabel}>
               ＋ Add
-            </button>
+            </Button>
           </div>
           {Object.keys(labels).length > 0 && (
             <div className="flex flex-col gap-1">
@@ -199,19 +180,9 @@ export function CreateVolumeModal({
                   >
                     <span style={{ color: 'var(--accent)' }}>{k}</span> = {v}
                   </span>
-                  <button
-                    className="text-[10px] cursor-pointer border-none bg-transparent ml-2"
-                    style={{ color: 'var(--text-muted)' }}
-                    onClick={() => removeLabel(k)}
-                    onMouseEnter={(e) => {
-                      e.currentTarget.style.color = 'var(--red)';
-                    }}
-                    onMouseLeave={(e) => {
-                      e.currentTarget.style.color = 'var(--text-muted)';
-                    }}
-                  >
+                  <Button size="icon-xs" variant="ghost" className="ml-2 text-muted-foreground hover:text-destructive" onClick={() => removeLabel(k)}>
                     ✕
-                  </button>
+                  </Button>
                 </div>
               ))}
             </div>
@@ -246,20 +217,12 @@ export function CreateVolumeModal({
         className="flex justify-end gap-2 mt-5 pt-4"
         style={{ borderTop: '1px solid var(--border)' }}
       >
-        <button className="toolbar-btn px-4" onClick={onClose}>
+        <Button variant="outline" onClick={onClose}>
           Cancel
-        </button>
-        <button
-          className="flex gap-1 items-center px-5 py-2 rounded text-[11px] font-semibold cursor-pointer transition-all"
-          style={{
-            background: 'var(--accent)',
-            color: '#000',
-            border: '1px solid var(--accent)',
-          }}
-          onClick={handleCreate}
-        >
-          <Plus className="w-4 h-4" /> Create volume
-        </button>
+        </Button>
+        <Button onClick={handleCreate}>
+          <Plus className="mr-1 h-4 w-4" /> Create volume
+        </Button>
       </div>
     </Modal>
   );
@@ -533,9 +496,9 @@ export function BrowseModal({
         className="flex justify-end pt-4"
         style={{ borderTop: '1px solid var(--border)' }}
       >
-        <button className="toolbar-btn px-4" onClick={onClose}>
+        <Button variant="outline" onClick={onClose}>
           Close
-        </button>
+        </Button>
       </div>
     </Modal>
   );

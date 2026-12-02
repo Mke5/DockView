@@ -1,3 +1,4 @@
+import { Button } from '@/components/ui/button';
 import { FolderOpen, X } from 'lucide-react';
 import { Volume } from '../../store';
 import { CloseBtn } from '../ImageViewComponents/CloseBtn';
@@ -52,18 +53,20 @@ export function DetailPanel({
 
       <div className="flex-1 overflow-y-auto p-4 flex flex-col gap-4">
         <div className="flex gap-1.5">
-          <button
-            className="toolbar-btn flex-1 justify-center text-center"
+          <Button
+            className="flex-1 justify-center"
+            variant="outline"
             onClick={onBrowse}
           >
-            <FolderOpen className="w-4 h-4" /> Browse
-          </button>
-          <button
-            className="toolbar-btn px-3"
+            <FolderOpen className="mr-1 h-4 w-4" /> Browse
+          </Button>
+          <Button
+            className="px-3"
+            variant="destructive"
             style={
               v.inUse
                 ? { opacity: 0.4, cursor: 'not-allowed' }
-                : { color: 'var(--red)', borderColor: 'rgba(255,82,82,0.3)' }
+                : undefined
             }
             disabled={v.inUse}
             onClick={v.inUse ? undefined : onRemove}
@@ -71,8 +74,8 @@ export function DetailPanel({
               v.inUse ? 'Stop containers before removing' : 'Remove volume'
             }
           >
-            <X className="w-4 h-4" /> Remove
-          </button>
+            <X className="mr-1 h-4 w-4" /> Remove
+          </Button>
         </div>
 
         {v.inUse && (
