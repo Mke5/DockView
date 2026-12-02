@@ -1,4 +1,5 @@
 import React from 'react';
+import { TableCell } from '@/components/ui/table';
 
 export function Cell({
   style,
@@ -9,9 +10,5 @@ export function Cell({
   style?: React.CSSProperties;
   children: React.ReactNode;
 }) {
-  return (
-    <td style={{ fontSize: 12, verticalAlign: 'middle', ...style }}>
-      {children}
-    </td>
-  );
+  return <TableCell style={style}>{children}</TableCell>;
 }

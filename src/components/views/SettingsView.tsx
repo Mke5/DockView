@@ -1,5 +1,17 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { RefreshCw, Save, RotateCcw } from 'lucide-react';
+import { Button } from '@/components/ui/button';
+import { Input } from '@/components/ui/input';
+
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from '@/components/ui/select';
+import { Card, CardContent } from '@/components/ui/card';
+import { Badge } from '@/components/ui/badge';
 import { useAppStore, useSettingsStore } from '../../store';
 import {
   SettingsSection,
@@ -63,45 +75,26 @@ export default function SettingsView() {
   }
 
   return (
-    <div style={{ display: 'flex', flex: 1, overflow: 'hidden' }}>
+    <div className="flex flex-1 overflow-hidden">
       {/* Sidebar */}
-      <div
-        style={{
-          width: 200,
-          flexShrink: 0,
-          borderRight: '1px solid var(--border)',
-          display: 'flex',
-          flexDirection: 'column',
-          padding: '12px 8px',
-          overflow: 'hidden',
-          background: 'var(--bg1)',
-        }}
-      >
-        <div style={{ padding: '2px 8px 12px' }}>
-          <div
-            style={{ fontSize: 15, fontWeight: 700, color: 'var(--text-0)' }}
-          >
-            Settings
-          </div>
-          <div
-            className="mono"
-            style={{ fontSize: 10, color: 'var(--text-2)', marginTop: 2 }}
-          >
+      <div className="flex w-[200px] shrink-0 flex-col gap-0 overflow-hidden border-r border-border bg-card p-2">
+        <div className="px-2 pb-3 pt-0.5">
+          <div className="text-[15px] font-bold text-foreground">Settings</div>
+          <div className="mt-0.5 font-mono text-[10px] text-muted-foreground">
             Configure runtime behavior
           </div>
         </div>
         {SECTIONS.map((s) => (
           <button
             key={s.id}
-            className={'nav-item' + (activeSection === s.id ? ' active' : '')}
             onClick={() => setSection(s.id)}
+            className={`flex w-full items-center rounded-md px-2 py-1.5 text-left transition-colors hover:bg-muted ${
+              activeSection === s.id ? 'bg-muted text-foreground' : 'text-muted-foreground'
+            }`}
           >
-            <div style={{ flex: 1, textAlign: 'left' }}>
-              <div style={{ fontSize: 12.5, fontWeight: 500 }}>{s.label}</div>
-              <div
-                className="mono"
-                style={{ fontSize: 9.5, color: 'var(--text-2)', marginTop: 1 }}
-              >
+            <div className="flex-1">
+              <div className="text-[12.5px] font-medium">{s.label}</div>
+              <div className="mt-0.5 font-mono text-[9.5px] text-muted-foreground">
                 {s.hint}
               </div>
             </div>
@@ -110,217 +103,138 @@ export default function SettingsView() {
       </div>
 
       {/* Content */}
-      <div
-        style={{
-          flex: 1,
-          overflow: 'hidden',
-          display: 'flex',
-          flexDirection: 'column',
-        }}
-      >
+      <div className="flex flex-1 flex-col overflow-hidden">
         {/* Toolbar */}
-        <div className="toolbar">
-          <span className={'badge badge-' + (dirty ? 'partial' : 'success')}>
+        <div className="flex items-center gap-2 border-b border-border px-4 py-2">
+          <Badge variant={dirty ? 'secondary' : 'default'}>
             {dirty ? 'Unsaved changes' : 'Saved'}
-          </span>
-          <div style={{ marginLeft: 'auto', display: 'flex', gap: 8 }}>
-            <button
-              className="btn"
+          </Badge>
+          <div className="ml-auto flex gap-2">
+            <Button
+              variant="outline"
+              size="sm"
               onClick={() => resetSection(activeSection)}
-              disabled={
-                activeSection === 'about' || activeSection === 'keybindings'
-              }
+              disabled={activeSection === 'about' || activeSection === 'keybindings'}
             >
-              <RotateCcw size={13} /> Reset section
-            </button>
-            <button
-              className="btn btn-primary"
+              <RotateCcw className="mr-1 h-3.5 w-3.5" /> Reset section
+            </Button>
+            <Button
+              size="sm"
               onClick={() => void handleSave()}
               disabled={!dirty || applyingHost}
             >
-              <Save size={13} /> {applyingHost ? 'Applying…' : 'Save changes'}
-            </button>
+              <Save className="mr-1 h-3.5 w-3.5" /> {applyingHost ? 'Applying…' : 'Save changes'}
+            </Button>
           </div>
         </div>
         {hostError && (
-          <div
-            style={{
-              padding: '8px 24px',
-              fontSize: 11,
-              color: 'var(--red)',
-              background: 'var(--red-dim)',
-              borderBottom: '1px solid var(--border)',
-            }}
-          >
+          <div className="border-b border-border bg-destructive/10 px-6 py-2 text-[11px] text-destructive">
             Failed to connect to Docker host: {hostError}
           </div>
         )}
 
-        <div style={{ flex: 1, overflowY: 'auto', padding: '20px 24px' }}>
+        <div className="flex-1 overflow-y-auto p-6">
           {activeSection === 'general' && (
-            <SettingsCard
-              title="General"
-              subtitle="Appearance, startup and update preferences"
-            >
-              <div
-                style={{
-                  display: 'grid',
-                  gridTemplateColumns: '1fr 1fr',
-                  gap: 12,
-                  marginBottom: 16,
-                }}
-              >
+            <SettingsCard title="General" subtitle="Appearance, startup and update preferences">
+              <div className="mb-4 grid grid-cols-2 gap-3">
                 <Field label="Theme">
-                  <select
-                    className="select"
+                  <Select
                     value={settings.theme}
-                    onChange={(e) =>
-                      updateSetting('theme', e.target.value as ThemeOption)
-                    }
+                    onValueChange={(v) => updateSetting('theme', v as ThemeOption)}
                   >
-                    {['dark', 'darker', 'light', 'system'].map((t) => (
-                      <option key={t} value={t}>
-                        {t}
-                      </option>
-                    ))}
-                  </select>
+                    <SelectTrigger>
+                      <SelectValue />
+                    </SelectTrigger>
+                    <SelectContent>
+                      {['dark', 'darker', 'light', 'system'].map((t) => (
+                        <SelectItem key={t} value={t}>
+                          {t}
+                        </SelectItem>
+                      ))}
+                    </SelectContent>
+                  </Select>
                 </Field>
                 <Field label="Update channel">
-                  <select
-                    className="select"
+                  <Select
                     value={settings.updateChannel}
-                    onChange={(e) =>
-                      updateSetting(
-                        'updateChannel',
-                        e.target.value as UpdateChannel
-                      )
-                    }
+                    onValueChange={(v) => updateSetting('updateChannel', v as UpdateChannel)}
                   >
-                    {['stable', 'beta', 'nightly'].map((t) => (
-                      <option key={t} value={t}>
-                        {t}
-                      </option>
-                    ))}
-                  </select>
+                    <SelectTrigger>
+                      <SelectValue />
+                    </SelectTrigger>
+                    <SelectContent>
+                      {['stable', 'beta', 'nightly'].map((t) => (
+                        <SelectItem key={t} value={t}>
+                          {t}
+                        </SelectItem>
+                      ))}
+                    </SelectContent>
+                  </Select>
                 </Field>
                 <Field label="Language">
-                  <input
-                    className="input"
+                  <Input
                     value={settings.language}
                     onChange={(e) => updateSetting('language', e.target.value)}
                   />
                 </Field>
               </div>
-              <div
-                style={{
-                  display: 'grid',
-                  gridTemplateColumns: '1fr 1fr',
-                  gap: 8,
-                }}
-              >
-                <Toggle
-                  label="Start on login"
-                  value={settings.startOnLogin}
-                  onChange={(v) => updateSetting('startOnLogin', v)}
-                />
-                <Toggle
-                  label="Minimize to tray"
-                  value={settings.minimizeToTray}
-                  onChange={(v) => updateSetting('minimizeToTray', v)}
-                />
-                <Toggle
-                  label="Show system tray icon"
-                  value={settings.showSystemTray}
-                  onChange={(v) => updateSetting('showSystemTray', v)}
-                />
-                <Toggle
-                  label="Auto-check updates"
-                  value={settings.checkUpdatesAuto}
-                  onChange={(v) => updateSetting('checkUpdatesAuto', v)}
-                />
-                <Toggle
-                  label="Telemetry"
-                  value={settings.telemetry}
-                  onChange={(v) => updateSetting('telemetry', v)}
-                />
-                <Toggle
-                  label="Crash reports"
-                  value={settings.crashReports}
-                  onChange={(v) => updateSetting('crashReports', v)}
-                />
+              <div className="grid grid-cols-2 gap-2">
+                <Toggle label="Start on login" value={settings.startOnLogin} onChange={(v) => updateSetting('startOnLogin', v)} />
+                <Toggle label="Minimize to tray" value={settings.minimizeToTray} onChange={(v) => updateSetting('minimizeToTray', v)} />
+                <Toggle label="Show system tray icon" value={settings.showSystemTray} onChange={(v) => updateSetting('showSystemTray', v)} />
+                <Toggle label="Auto-check updates" value={settings.checkUpdatesAuto} onChange={(v) => updateSetting('checkUpdatesAuto', v)} />
+                <Toggle label="Telemetry" value={settings.telemetry} onChange={(v) => updateSetting('telemetry', v)} />
+                <Toggle label="Crash reports" value={settings.crashReports} onChange={(v) => updateSetting('crashReports', v)} />
               </div>
             </SettingsCard>
           )}
 
           {activeSection === 'engine' && (
-            <SettingsCard
-              title="Engine"
-              subtitle="Docker socket, TLS and logging configuration"
-            >
-              <div
-                style={{
-                  display: 'grid',
-                  gridTemplateColumns: '1fr 1fr',
-                  gap: 12,
-                  marginBottom: 16,
-                }}
-              >
-                <Field
-                  label="Docker host"
-                  hint="Applies on save — unix:// or tcp://"
-                >
-                  <input
-                    className="input mono"
+            <SettingsCard title="Engine" subtitle="Docker socket, TLS and logging configuration">
+              <div className="mb-4 grid grid-cols-2 gap-3">
+                <Field label="Docker host" hint="Applies on save — unix:// or tcp://">
+                  <Input
+                    className="font-mono"
                     value={settings.dockerHost}
-                    onChange={(e) =>
-                      updateSetting('dockerHost', e.target.value)
-                    }
+                    onChange={(e) => updateSetting('dockerHost', e.target.value)}
                   />
                 </Field>
                 <Field label="Context name">
-                  <input
-                    className="input mono"
+                  <Input
+                    className="font-mono"
                     value={settings.contextName}
-                    onChange={(e) =>
-                      updateSetting('contextName', e.target.value)
-                    }
+                    onChange={(e) => updateSetting('contextName', e.target.value)}
                   />
                 </Field>
                 <Field label="Logging driver">
-                  <select
-                    className="select"
+                  <Select
                     value={settings.loggingDriver}
-                    onChange={(e) =>
-                      updateSetting(
-                        'loggingDriver',
-                        e.target.value as LoggingDriver
-                      )
-                    }
+                    onValueChange={(v) => updateSetting('loggingDriver', v as LoggingDriver)}
                   >
-                    {['json-file', 'local', 'syslog', 'none'].map((t) => (
-                      <option key={t} value={t}>
-                        {t}
-                      </option>
-                    ))}
-                  </select>
+                    <SelectTrigger>
+                      <SelectValue />
+                    </SelectTrigger>
+                    <SelectContent>
+                      {['json-file', 'local', 'syslog', 'none'].map((t) => (
+                        <SelectItem key={t} value={t}>
+                          {t}
+                        </SelectItem>
+                      ))}
+                    </SelectContent>
+                  </Select>
                 </Field>
                 <Field label="Log max size">
-                  <input
-                    className="input mono"
+                  <Input
+                    className="font-mono"
                     value={settings.logMaxSize}
-                    onChange={(e) =>
-                      updateSetting('logMaxSize', e.target.value)
-                    }
+                    onChange={(e) => updateSetting('logMaxSize', e.target.value)}
                   />
                 </Field>
                 <Field label="Log max files">
-                  <input
-                    className="input"
+                  <Input
                     type="number"
                     value={settings.logMaxFiles}
-                    onChange={(e) =>
-                      updateSetting('logMaxFiles', +e.target.value)
-                    }
+                    onChange={(e) => updateSetting('logMaxFiles', +e.target.value)}
                   />
                 </Field>
               </div>
@@ -328,25 +242,16 @@ export default function SettingsView() {
           )}
 
           {activeSection === 'resources' && (
-            <SettingsCard
-              title="Resources"
-              subtitle="Live resources reported by the Docker daemon"
-            >
+            <SettingsCard title="Resources" subtitle="Live resources reported by the Docker daemon">
               <HostResources />
             </SettingsCard>
           )}
 
           {activeSection === 'network' && (
-            <SettingsCard
-              title="Network"
-              subtitle="DNS server used when running new containers"
-            >
-              <Field
-                label="DNS server"
-                hint="Applied to containers run from this app"
-              >
-                <input
-                  className="input mono"
+            <SettingsCard title="Network" subtitle="DNS server used when running new containers">
+              <Field label="DNS server" hint="Applied to containers run from this app">
+                <Input
+                  className="font-mono"
                   value={settings.dnsServer}
                   onChange={(e) => updateSetting('dnsServer', e.target.value)}
                 />
@@ -355,38 +260,11 @@ export default function SettingsView() {
           )}
 
           {activeSection === 'keybindings' && (
-            <SettingsCard
-              title="Keybindings"
-              subtitle="Keyboard shortcut configuration"
-            >
-              <div
-                style={{
-                  border: '1px solid var(--border)',
-                  borderRadius: 4,
-                  overflow: 'hidden',
-                }}
-              >
-                <div
-                  style={{
-                    display: 'grid',
-                    gridTemplateColumns: '2fr 1fr 1fr',
-                    padding: '6px 12px',
-                    background: 'var(--bg0)',
-                    borderBottom: '1px solid var(--border)',
-                  }}
-                >
+            <SettingsCard title="Keybindings" subtitle="Keyboard shortcut configuration">
+              <div className="overflow-hidden rounded-md border border-border">
+                <div className="grid grid-cols-[2fr_1fr_1fr] gap-0 border-b border-border bg-muted px-3 py-1.5">
                   {['Action', 'Category', 'Shortcut'].map((h) => (
-                    <span
-                      key={h}
-                      className="mono"
-                      style={{
-                        fontSize: 9.5,
-                        fontWeight: 600,
-                        textTransform: 'uppercase',
-                        letterSpacing: '0.06em',
-                        color: 'var(--text-2)',
-                      }}
-                    >
+                    <span key={h} className="font-mono text-[9.5px] font-semibold uppercase tracking-wider text-muted-foreground">
                       {h}
                     </span>
                   ))}
@@ -394,21 +272,13 @@ export default function SettingsView() {
                 {keybindings.map((kb) => (
                   <div
                     key={kb.id}
-                    style={{
-                      display: 'grid',
-                      gridTemplateColumns: '2fr 1fr 1fr',
-                      padding: '8px 12px',
-                      borderBottom: '1px solid var(--border)',
-                      alignItems: 'center',
-                    }}
+                    className="grid grid-cols-[2fr_1fr_1fr] items-center gap-0 border-b border-border px-3 py-2"
                   >
-                    <span style={{ fontSize: 12.5, color: 'var(--text-0)' }}>
-                      {kb.action}
-                    </span>
-                    <span style={{ fontSize: 12, color: 'var(--text-2)' }}>
-                      {kb.category}
-                    </span>
-                    <span className="tag mono">{kb.shortcut}</span>
+                    <span className="text-[12.5px] text-foreground">{kb.action}</span>
+                    <span className="text-[12px] text-muted-foreground">{kb.category}</span>
+                    <Badge variant="secondary" className="font-mono">
+                      {kb.shortcut}
+                    </Badge>
                   </div>
                 ))}
               </div>
@@ -416,30 +286,11 @@ export default function SettingsView() {
           )}
 
           {activeSection === 'about' && (
-            <SettingsCard
-              title="About Dock"
-              subtitle="Build information and release channel"
-            >
-              <div
-                style={{
-                  fontSize: 13,
-                  color: 'var(--text-1)',
-                  lineHeight: 1.7,
-                  marginBottom: 16,
-                }}
-              >
-                Dock is a local-first Docker control surface built with Tauri
-                and React. It provides a clear, fast interface for managing
-                containers, images, volumes, networks, and Compose stacks.
+            <SettingsCard title="About Dock" subtitle="Build information and release channel">
+              <div className="mb-4 text-[13px] leading-relaxed text-muted-foreground">
+                Dock is a local-first Docker control surface built with Tauri and React. It provides a clear, fast interface for managing containers, images, volumes, networks, and Compose stacks.
               </div>
-              <div
-                style={{
-                  display: 'grid',
-                  gridTemplateColumns: '1fr 1fr',
-                  gap: 8,
-                  marginBottom: 16,
-                }}
-              >
+              <div className="mb-4 grid grid-cols-2 gap-2">
                 {[
                   ['Version', '0.1.0'],
                   ['Update channel', settings.updateChannel],
@@ -447,39 +298,12 @@ export default function SettingsView() {
                   ['Runtime context', settings.contextName],
                   ['Docker host', settings.dockerHost],
                 ].map(([k, v]) => (
-                  <div
-                    key={k}
-                    style={{
-                      padding: '10px 12px',
-                      borderRadius: 4,
-                      border: '1px solid var(--border)',
-                      background: 'var(--bg2)',
-                    }}
-                  >
-                    <div
-                      className="mono"
-                      style={{
-                        fontSize: 10,
-                        color: 'var(--text-2)',
-                        marginBottom: 3,
-                      }}
-                    >
-                      {k}
-                    </div>
-                    <div
-                      className="mono"
-                      style={{
-                        fontSize: 12.5,
-                        color: 'var(--text-0)',
-                        fontWeight: 500,
-                      }}
-                    >
-                      {v}
-                    </div>
+                  <div key={k} className="rounded-md border border-border bg-muted p-3">
+                    <div className="mb-0.5 font-mono text-[10px] text-muted-foreground">{k}</div>
+                    <div className="font-mono text-[12.5px] font-medium text-foreground">{v}</div>
                   </div>
                 ))}
               </div>
-
               <UpdateSection />
             </SettingsCard>
           )}
@@ -506,18 +330,10 @@ function HostResources() {
   }, []);
 
   if (!isTauri()) {
-    return (
-      <div style={{ fontSize: 12, color: 'var(--text-2)' }}>
-        Live host resources are available in the native app.
-      </div>
-    );
+    return <div className="text-[12px] text-muted-foreground">Live host resources are available in the native app.</div>;
   }
   if (!info) {
-    return (
-      <div style={{ fontSize: 12, color: 'var(--text-2)' }}>
-        Fetching host resources…
-      </div>
-    );
+    return <div className="text-[12px] text-muted-foreground">Fetching host resources…</div>;
   }
 
   const rows: [string, string][] = [
@@ -532,35 +348,11 @@ function HostResources() {
   ];
 
   return (
-    <div
-      style={{
-        display: 'grid',
-        gridTemplateColumns: '1fr 1fr',
-        gap: 8,
-      }}
-    >
+    <div className="grid grid-cols-2 gap-2">
       {rows.map(([k, v]) => (
-        <div
-          key={k}
-          style={{
-            padding: '10px 12px',
-            borderRadius: 4,
-            border: '1px solid var(--border)',
-            background: 'var(--bg3)',
-          }}
-        >
-          <div
-            className="mono"
-            style={{ fontSize: 10, color: 'var(--text-2)', marginBottom: 3 }}
-          >
-            {k}
-          </div>
-          <div
-            className="mono"
-            style={{ fontSize: 12.5, color: 'var(--text-0)', fontWeight: 500 }}
-          >
-            {v || '—'}
-          </div>
+        <div key={k} className="rounded-md border border-border bg-muted p-3">
+          <div className="mb-0.5 font-mono text-[10px] text-muted-foreground">{k}</div>
+          <div className="font-mono text-[12.5px] font-medium text-foreground">{v || '—'}</div>
         </div>
       ))}
     </div>
@@ -580,47 +372,20 @@ function UpdateSection() {
 
   return (
     <div>
-      <div
-        style={{
-          display: 'flex',
-          alignItems: 'center',
-          gap: 10,
-          marginBottom: 8,
-        }}
-      >
-        <button
-          className="btn"
-          onClick={() => void handleCheck()}
-          disabled={checking}
-        >
-          <RefreshCw
-            size={12}
-            style={{
-              marginRight: 4,
-              ...(checking ? { animation: 'spin 1s linear infinite' } : {}),
-            }}
-          />
+      <div className="mb-2 flex items-center gap-2">
+        <Button variant="outline" size="sm" onClick={() => void handleCheck()} disabled={checking}>
+          <RefreshCw className={`mr-1 h-3 w-3 ${checking ? 'animate-spin' : ''}`} />
           {checking ? 'Checking…' : 'Check for Updates'}
-        </button>
+        </Button>
         {updateInfo?.available && (
-          <button
-            className="btn btn-primary"
-            onClick={() => void installUpdate()}
-          >
+          <Button size="sm" onClick={() => void installUpdate()}>
             Update to v{updateInfo.version}
-          </button>
+          </Button>
         )}
       </div>
       {updateInfo && (
-        <div
-          style={{
-            fontSize: 12,
-            color: updateInfo.available ? 'var(--green)' : 'var(--text-2)',
-          }}
-        >
-          {updateInfo.available
-            ? `Update v${updateInfo.version} available`
-            : 'You are on the latest version'}
+        <div className={`text-[12px] ${updateInfo.available ? 'text-foreground' : 'text-muted-foreground'}`}>
+          {updateInfo.available ? `Update v${updateInfo.version} available` : 'You are on the latest version'}
         </div>
       )}
     </div>
@@ -637,27 +402,14 @@ function SettingsCard({
   children: React.ReactNode;
 }) {
   return (
-    <div style={{ marginBottom: 24 }}>
-      <div style={{ marginBottom: 14 }}>
-        <div style={{ fontSize: 14, fontWeight: 600, color: 'var(--text-0)' }}>
-          {title}
-        </div>
-        {subtitle && (
-          <div style={{ fontSize: 12, color: 'var(--text-2)', marginTop: 2 }}>
-            {subtitle}
-          </div>
-        )}
+    <div className="mb-6">
+      <div className="mb-3">
+        <div className="text-[14px] font-semibold text-foreground">{title}</div>
+        {subtitle && <div className="mt-0.5 text-[12px] text-muted-foreground">{subtitle}</div>}
       </div>
-      <div
-        style={{
-          border: '1px solid var(--border)',
-          borderRadius: 6,
-          padding: '16px',
-          background: 'var(--bg2)',
-        }}
-      >
-        {children}
-      </div>
+      <Card>
+        <CardContent className="p-4">{children}</CardContent>
+      </Card>
     </div>
   );
 }

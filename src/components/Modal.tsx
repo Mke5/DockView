@@ -1,6 +1,10 @@
 import React from 'react';
 export { Modal } from './shared/ui';
 
+import { Input } from '@/components/ui/input';
+import { Label } from '@/components/ui/label';
+import { Switch } from '@/components/ui/switch';
+
 // ─── ModalField ───────────────────────────────────────────────────────────────
 
 export function ModalField({
@@ -15,17 +19,9 @@ export function ModalField({
   return (
     <div className="flex flex-col gap-1.5">
       <div className="flex items-center justify-between">
-        <label
-          className="text-[11px] font-medium"
-          style={{ color: 'var(--text-1)' }}
-        >
-          {label}
-        </label>
+        <Label className="text-[11px] font-medium">{label}</Label>
         {description && (
-          <span
-            className="text-[9px] font-mono"
-            style={{ color: 'var(--text-muted)' }}
-          >
+          <span className="text-[9px] font-mono text-muted-foreground">
             {description}
           </span>
         )}
@@ -55,12 +51,13 @@ export function ModalInput({
   style?: React.CSSProperties;
 }) {
   return (
-    <input
-      className={`input ${mono ? 'mono' : ''} ${error ? 'error' : ''}`}
+    <Input
+      className={mono ? 'font-mono' : ''}
       value={value}
       onChange={(e) => onChange(e.target.value)}
       placeholder={placeholder}
       autoFocus={autoFocus}
+      aria-invalid={error}
       style={style}
     />
   );
@@ -80,19 +77,19 @@ export function ModalToggleRow({
   onChange: (v: boolean) => void;
 }) {
   return (
-    <div className="toggle-wrap" onClick={() => onChange(!value)}>
+    <div
+      className="flex items-center justify-between rounded-md border border-border bg-muted/40 p-3 cursor-pointer"
+      onClick={() => onChange(!value)}
+    >
       <div>
-        <div style={{ fontSize: 12.5, color: 'var(--text-0)' }}>{label}</div>
+        <div className="text-[12.5px] text-foreground">{label}</div>
         {description && (
-          <div
-            className="field-hint"
-            style={{ fontFamily: 'IBM Plex Mono, monospace' }}
-          >
+          <div className="text-[10px] text-muted-foreground font-mono">
             {description}
           </div>
         )}
       </div>
-      <div className={`toggle ${value ? 'on' : ''}`} />
+      <Switch checked={value} onCheckedChange={onChange} />
     </div>
   );
 }

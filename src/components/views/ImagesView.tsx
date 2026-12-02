@@ -1,4 +1,4 @@
-import { useRef, useState } from 'react';
+import { useState } from 'react';
 import {
   ArrowDown,
   ArrowUp,
@@ -7,19 +7,30 @@ import {
   Scissors,
   UploadCloud,
 } from 'lucide-react';
+import { Button } from '@/components/ui/button';
+import { Input } from '@/components/ui/input';
+import { Badge } from '@/components/ui/badge';
+import {
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
+} from '@/components/ui/table';
+import { Progress } from '@/components/ui/progress';
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuGroup,
+  DropdownMenuItem,
+  DropdownMenuLabel,
+  DropdownMenuTrigger,
+} from '@/components/ui/dropdown-menu';
 import { DockerImage, useAppStore, useImageStore } from '../../store';
 import { ImageSortKey } from '../../store/imageStore';
 import { useResizeXRight } from '../shared/useResize';
-import {
-  Modal,
-  Field,
-  ViewHeader,
-  DropdownMenu,
-  DropdownHeader,
-  DropdownItem,
-  KVRow,
-  Spinner,
-} from '../shared/ui';
+import { Modal, Field, ViewHeader, KVRow, Spinner } from '../shared/ui';
 import {
   removeImage,
   pruneImages,
@@ -78,13 +89,11 @@ export default function ImagesView() {
   } = useImageStore();
   const { searchQuery } = useAppStore();
 
-  const [showSortMenu, setShowSortMenu] = useState(false);
   const [showPullModal, setShowPullModal] = useState(false);
   const [showPushModal, setShowPushModal] = useState<DockerImage | null>(null);
   const [confirmPrune, setConfirmPrune] = useState(false);
   const [pruning, setPruning] = useState(false);
   const [refreshing] = useState(false);
-  const sortRef = useRef<HTMLDivElement>(null);
   const detail = useResizeXRight(300, 240, 520);
 
   const filtered = images.filter((img) => {
@@ -158,335 +167,205 @@ export default function ImagesView() {
   ];
 
   return (
-    <div
-      style={{
-        display: 'flex',
-        flexDirection: 'column',
-        flex: 1,
-        overflow: 'hidden',
-      }}
-    >
+    <div className="flex flex-1 flex-col overflow-hidden">
       <ViewHeader
         title="Images"
         subtitle={`${images.length} images · ${totalSizeGB(images)} total`}
       />
 
-      <div className="toolbar">
-        <button
-          className="btn btn-primary"
-          onClick={() => setShowPullModal(true)}
-        >
-          <DownloadCloud size={13} /> Pull
-        </button>
+      <div className="flex items-center gap-2 border-b border-border px-4 py-2">
+        <Button size="sm" onClick={() => setShowPullModal(true)}>
+          <DownloadCloud className="mr-1 h-3.5 w-3.5" /> Pull
+        </Button>
         {selected && (
-          <button className="btn" onClick={() => setShowPushModal(selected)}>
-            <UploadCloud size={13} /> Push
-          </button>
+          <Button size="sm" variant="outline" onClick={() => setShowPushModal(selected)}>
+            <UploadCloud className="mr-1 h-3.5 w-3.5" /> Push
+          </Button>
         )}
-        <button
-          className="btn"
-          onClick={() => setConfirmPrune(true)}
-          disabled={unused.length === 0}
-        >
-          <Scissors size={13} /> Prune unused ({unused.length})
-        </button>
-        <button className="btn" disabled={refreshing}>
-          <RefreshCw size={13} className={refreshing ? 'spin' : ''} /> Refresh
-        </button>
-        <div className="toolbar-sep" />
+        <Button size="sm" variant="outline" onClick={() => setConfirmPrune(true)} disabled={unused.length === 0}>
+          <Scissors className="mr-1 h-3.5 w-3.5" /> Prune unused ({unused.length})
+        </Button>
+        <Button size="sm" variant="outline" disabled={refreshing}>
+          <RefreshCw className={`mr-1 h-3.5 w-3.5 ${refreshing ? 'animate-spin' : ''}`} /> Refresh
+        </Button>
+        <div className="mx-1 h-4 w-px bg-border" />
         {FILTERS.map((f) => (
-          <button
+          <Button
             key={f.id}
-            className={`filter-tab ${filter === f.id ? 'active' : ''}`}
+            size="sm"
+            variant={filter === f.id ? 'default' : 'ghost'}
             onClick={() => setFilter(f.id)}
           >
             {f.label}
-          </button>
+          </Button>
         ))}
-        <div style={{ marginLeft: 'auto', display: 'flex', gap: 6 }}>
-          <div ref={sortRef} style={{ position: 'relative' }}>
-            <button className="btn" onClick={() => setShowSortMenu((v) => !v)}>
-              {sortDir === 'asc' ? (
-                <ArrowUp size={13} />
-              ) : (
-                <ArrowDown size={13} />
-              )}{' '}
-              Sort
-            </button>
-            {showSortMenu && (
-              <DropdownMenu right>
-                <DropdownHeader>Sort by</DropdownHeader>
+        <div className="ml-auto flex gap-2">
+          <DropdownMenu>
+            <DropdownMenuTrigger asChild>
+              <Button size="sm" variant="outline">
+                {sortDir === 'asc' ? <ArrowUp className="mr-1 h-3.5 w-3.5" /> : <ArrowDown className="mr-1 h-3.5 w-3.5" />} Sort
+              </Button>
+            </DropdownMenuTrigger>
+            <DropdownMenuContent align="end">
+              <DropdownMenuLabel>Sort by</DropdownMenuLabel>
+              <DropdownMenuGroup>
                 {SORTS.map((s) => (
-                  <DropdownItem
+                  <DropdownMenuItem
                     key={s.key}
-                    active={sortKey === s.key}
                     onClick={() => {
                       setSort(s.key);
-                      setShowSortMenu(false);
                     }}
+                    className={sortKey === s.key ? 'bg-muted' : ''}
                   >
                     {s.label}
-                  </DropdownItem>
+                  </DropdownMenuItem>
                 ))}
-              </DropdownMenu>
-            )}
-          </div>
+              </DropdownMenuGroup>
+            </DropdownMenuContent>
+          </DropdownMenu>
         </div>
       </div>
 
-      <div style={{ display: 'flex', flex: 1, overflow: 'hidden' }}>
-        <div style={{ flex: 1, overflow: 'auto' }}>
-          <table style={{ width: '100%', borderCollapse: 'collapse' }}>
-            <thead className="tbl-head">
-              <tr>
+      <div className="flex flex-1 overflow-hidden">
+        <div className="flex-1 overflow-auto">
+          <Table>
+            <TableHeader>
+              <TableRow>
                 {COLS.map((col, i) => (
-                  <th
+                  <TableHead
                     key={i}
-                    className={
-                      col.key
-                        ? 'sortable' + (sortKey === col.key ? ' sorted' : '')
-                        : ''
-                    }
                     style={{ width: col.w }}
+                    className={col.key ? 'cursor-pointer select-none' : ''}
                     onClick={() => col.key && setSort(col.key)}
                   >
                     {col.label}
-                  </th>
+                    {col.key && sortKey === col.key && (
+                      <span className="ml-1 text-xs">{sortDir === 'asc' ? '↑' : '↓'}</span>
+                    )}
+                  </TableHead>
                 ))}
-              </tr>
-            </thead>
-            <tbody>
+              </TableRow>
+            </TableHeader>
+            <TableBody>
               {sorted.map((img) => (
-                <tr
+                <TableRow
                   key={img.id}
-                  className={`tbl-row ${selectedId === img.id ? 'selected' : ''}`}
-                  onClick={() =>
-                    selectImage(selectedId === img.id ? null : img.id)
-                  }
+                  className={selectedId === img.id ? 'bg-muted' : ''}
+                  onClick={() => selectImage(selectedId === img.id ? null : img.id)}
                 >
-                  <td>
-                    <div
-                      style={{ display: 'flex', alignItems: 'center', gap: 8 }}
-                    >
+                  <TableCell>
+                    <div className="flex items-center gap-2">
                       <div
-                        style={{
-                          width: 28,
-                          height: 28,
-                          borderRadius: 5,
-                          background: 'var(--bg4)',
-                          display: 'flex',
-                          alignItems: 'center',
-                          justifyContent: 'center',
-                          flexShrink: 0,
-                          border: `1px solid ${repoColor(img.repository)}33`,
-                        }}
+                        className="flex h-7 w-7 shrink-0 items-center justify-center rounded border"
+                        style={{ borderColor: `${repoColor(img.repository)}33` }}
                       >
-                        <span
-                          className="mono"
-                          style={{
-                            fontSize: 9,
-                            fontWeight: 700,
-                            color: repoColor(img.repository),
-                          }}
-                        >
+                        <span className="font-mono text-[9px] font-bold" style={{ color: repoColor(img.repository) }}>
                           {img.repository.slice(0, 2).toUpperCase()}
                         </span>
                       </div>
-                      <span
-                        className="mono"
-                        style={{
-                          fontSize: 12,
-                          fontWeight: 500,
-                          color: 'var(--text-0)',
-                        }}
-                      >
+                      <span className="font-mono text-[12px] font-medium text-foreground">
                         {img.repository}
                       </span>
                     </div>
-                  </td>
-                  <td>
-                    <span className="tag mono" style={{ fontSize: 10.5 }}>
+                  </TableCell>
+                  <TableCell>
+                    <Badge variant="secondary" className="font-mono text-[10.5px]">
                       {img.tag}
-                    </span>
-                  </td>
-                  <td>
-                    <span className="mono" style={{ fontSize: 11 }}>
-                      {img.size}
-                    </span>
-                  </td>
-                  <td>
-                    <span
-                      className="mono"
-                      style={{ fontSize: 11, color: 'var(--text-2)' }}
-                    >
-                      {img.created}
-                    </span>
-                  </td>
-                  <td>
-                    <span
-                      className={`badge badge-${img.inUse ? 'running' : 'stopped'}`}
-                    >
+                    </Badge>
+                  </TableCell>
+                  <TableCell>
+                    <span className="font-mono text-[11px]">{img.size}</span>
+                  </TableCell>
+                  <TableCell>
+                    <span className="font-mono text-[11px] text-muted-foreground">{img.created}</span>
+                  </TableCell>
+                  <TableCell>
+                    <Badge variant={img.inUse ? 'default' : 'secondary'}>
                       {img.inUse ? 'in use' : 'unused'}
-                    </span>
-                  </td>
-                  <td>
-                    <span
-                      className="mono"
-                      style={{ fontSize: 10, color: 'var(--text-2)' }}
-                    >
-                      {img.shortId}
-                    </span>
-                  </td>
-                  <td onClick={(e) => e.stopPropagation()}>
-                    <div style={{ display: 'flex', gap: 3 }}>
-                      <button
-                        className="btn-icon"
-                        title="Push"
-                        onClick={() => setShowPushModal(img)}
-                      >
-                        <UploadCloud size={12} />
-                      </button>
-                      <button
-                        className="btn-icon"
-                        title="Remove"
-                        style={{ color: 'var(--red)' }}
-                        onClick={() => void handleRemove(img)}
-                      >
+                    </Badge>
+                  </TableCell>
+                  <TableCell>
+                    <span className="font-mono text-[10px] text-muted-foreground">{img.shortId}</span>
+                  </TableCell>
+                  <TableCell onClick={(e) => e.stopPropagation()}>
+                    <div className="flex gap-1">
+                      <Button size="icon-sm" variant="ghost" title="Push" onClick={() => setShowPushModal(img)}>
+                        <UploadCloud className="h-3 w-3" />
+                      </Button>
+                      <Button size="icon-sm" variant="ghost" className="text-destructive" title="Remove" onClick={() => void handleRemove(img)}>
                         ✕
-                      </button>
+                      </Button>
                     </div>
-                  </td>
-                </tr>
+                  </TableCell>
+                </TableRow>
               ))}
               {sorted.length === 0 && (
-                <tr>
-                  <td colSpan={COLS.length}>
-                    <div className="empty-state">
-                      No images match the filter.
-                    </div>
-                  </td>
-                </tr>
+                <TableRow>
+                  <TableCell colSpan={COLS.length} className="text-center text-muted-foreground">
+                    No images match the filter.
+                  </TableCell>
+                </TableRow>
               )}
-            </tbody>
-          </table>
+            </TableBody>
+          </Table>
         </div>
 
         {selected && (
           <>
             <div
               ref={detail.handleRef}
-              className="resize-handle"
+              className="w-1 cursor-col-resize bg-border"
               onMouseDown={detail.onMouseDown}
             />
-            <div className="detail-panel" style={{ width: detail.width }}>
-              <div className="detail-panel-head">
+            <div className="flex w-[300px] shrink-0 flex-col overflow-hidden border-l border-border bg-card">
+              <div className="flex items-center justify-between border-b border-border px-4 py-3">
                 <div>
-                  <div
-                    className="mono"
-                    style={{
-                      fontSize: 12.5,
-                      fontWeight: 600,
-                      color: 'var(--text-0)',
-                    }}
-                  >
+                  <div className="font-mono text-[12.5px] font-semibold text-foreground">
                     {selected.repository}:{selected.tag}
                   </div>
-                  <div
-                    className="mono"
-                    style={{
-                      fontSize: 10,
-                      color: 'var(--text-2)',
-                      marginTop: 2,
-                    }}
-                  >
-                    {selected.shortId}
-                  </div>
+                  <div className="mt-0.5 font-mono text-[10px] text-muted-foreground">{selected.shortId}</div>
                 </div>
-                <button className="btn-icon" onClick={() => selectImage(null)}>
+                <Button size="icon-sm" variant="ghost" onClick={() => selectImage(null)}>
                   ✕
-                </button>
+                </Button>
               </div>
-              <div style={{ flex: 1, overflowY: 'auto', padding: 14 }}>
-                <span
-                  className={`badge badge-${selected.inUse ? 'running' : 'stopped'}`}
-                >
-                  {selected.inUse ? 'in use' : 'unused'}
-                </span>
-                <div style={{ marginTop: 14 }}>
-                  <div
-                    className="mono"
-                    style={{
-                      fontSize: 9.5,
-                      fontWeight: 600,
-                      textTransform: 'uppercase',
-                      letterSpacing: '0.08em',
-                      color: 'var(--text-2)',
-                      marginBottom: 8,
-                    }}
-                  >
+              <div className="flex-1 overflow-y-auto p-3.5">
+                <Badge variant={selected.inUse ? 'default' : 'secondary'}>{selected.inUse ? 'in use' : 'unused'}</Badge>
+                <div className="mt-3.5">
+                  <div className="mb-2 font-mono text-[9.5px] font-semibold uppercase tracking-wider text-muted-foreground">
                     Details
                   </div>
-                  <div className="detail-kv" style={{ rowGap: 8 }}>
+                  <div className="grid grid-cols-[auto_1fr] gap-x-3 gap-y-2 text-[11.5px]">
                     <KVRow label="Repository" value={selected.repository} />
                     <KVRow label="Tag" value={selected.tag} />
                     <KVRow label="Size" value={selected.size} />
                     <KVRow label="Created" value={selected.created} />
                     <KVRow label="Architecture" value={selected.architecture} />
                     <KVRow label="OS" value={selected.os} />
-                    <KVRow
-                      label="Digest"
-                      value={selected.digest?.slice(0, 20) + '…'}
-                    />
+                    <KVRow label="Digest" value={selected.digest?.slice(0, 20) + '…'} />
                   </div>
                 </div>
                 {selected.containers.length > 0 && (
-                  <div style={{ marginTop: 14 }}>
-                    <div
-                      className="mono"
-                      style={{
-                        fontSize: 9.5,
-                        fontWeight: 600,
-                        textTransform: 'uppercase',
-                        letterSpacing: '0.08em',
-                        color: 'var(--text-2)',
-                        marginBottom: 6,
-                      }}
-                    >
+                  <div className="mt-3.5">
+                    <div className="mb-1.5 font-mono text-[9.5px] font-semibold uppercase tracking-wider text-muted-foreground">
                       Used by
                     </div>
-                    {selected.containers.map((name) => (
-                      <div
-                        key={name}
-                        className="tag"
-                        style={{ marginBottom: 4 }}
-                      >
-                        {name}
-                      </div>
-                    ))}
+                    <div className="flex flex-wrap gap-1">
+                      {selected.containers.map((name) => (
+                        <Badge key={name} variant="secondary" className="font-mono">
+                          {name}
+                        </Badge>
+                      ))}
+                    </div>
                   </div>
                 )}
-                <div
-                  style={{
-                    marginTop: 16,
-                    display: 'flex',
-                    flexDirection: 'column',
-                    gap: 6,
-                  }}
-                >
-                  <button
-                    className="btn"
-                    style={{ justifyContent: 'center' }}
-                    onClick={() => setShowPushModal(selected)}
-                  >
-                    <UploadCloud size={13} /> Push
-                  </button>
-                  <button
-                    className="btn btn-danger"
-                    style={{ justifyContent: 'center' }}
-                    onClick={() => void handleRemove(selected)}
-                  >
+                <div className="mt-4 flex flex-col gap-1.5">
+                  <Button className="w-full justify-center" variant="outline" onClick={() => setShowPushModal(selected)}>
+                    <UploadCloud className="mr-1.5 h-3.5 w-3.5" /> Push
+                  </Button>
+                  <Button className="w-full justify-center" variant="destructive" onClick={() => void handleRemove(selected)}>
                     ✕ Remove
-                  </button>
+                  </Button>
                 </div>
               </div>
             </div>
@@ -495,12 +374,7 @@ export default function ImagesView() {
       </div>
 
       {showPullModal && <PullModal onClose={() => setShowPullModal(false)} />}
-      {showPushModal && (
-        <PushModal
-          image={showPushModal}
-          onClose={() => setShowPushModal(null)}
-        />
-      )}
+      {showPushModal && <PushModal image={showPushModal} onClose={() => setShowPushModal(null)} />}
       {confirmPrune && (
         <Modal
           title="Prune unused images"
@@ -508,37 +382,27 @@ export default function ImagesView() {
           width={400}
           footer={
             <>
-              <button className="btn" onClick={() => setConfirmPrune(false)}>
+              <Button variant="outline" onClick={() => setConfirmPrune(false)}>
                 Cancel
-              </button>
-              <button
-                className="btn btn-danger"
-                onClick={() => void handlePrune()}
-                disabled={pruning}
-              >
+              </Button>
+              <Button variant="destructive" onClick={() => void handlePrune()} disabled={pruning}>
                 {pruning ? (
                   <>
                     <Spinner size={13} /> Pruning…
                   </>
                 ) : (
                   <>
-                    <Scissors size={13} /> Prune {unused.length} images
+                    <Scissors className="mr-1 h-3.5 w-3.5" /> Prune {unused.length} images
                   </>
                 )}
-              </button>
+              </Button>
             </>
           }
         >
-          <p style={{ fontSize: 13, color: 'var(--text-1)', lineHeight: 1.6 }}>
+          <p className="text-[13px] leading-relaxed text-muted-foreground">
             This will remove{' '}
-            <strong style={{ color: 'var(--text-0)' }}>
-              {unused.length} unused images
-            </strong>
-            , freeing up{' '}
-            <strong style={{ color: 'var(--text-0)' }}>
-              {totalSizeGB(unused)}
-            </strong>{' '}
-            of disk space.
+            <strong className="text-foreground">{unused.length} unused images</strong>, freeing up{' '}
+            <strong className="text-foreground">{totalSizeGB(unused)}</strong> of disk space.
           </p>
         </Modal>
       )}
@@ -567,9 +431,7 @@ function PullModal({ onClose }: { onClose: () => void }) {
     { name: 'ubuntu', tag: '22.04', desc: 'Ubuntu' },
     { name: 'mysql', tag: '8.0', desc: 'MySQL' },
   ];
-  const filtered = POPULAR.filter(
-    (p) => !query || p.name.startsWith(query.toLowerCase())
-  );
+  const filtered = POPULAR.filter((p) => !query || p.name.startsWith(query.toLowerCase()));
 
   async function handlePull() {
     if (!imageName.trim()) return;
@@ -589,8 +451,7 @@ function PullModal({ onClose }: { onClose: () => void }) {
             stop();
             return;
           }
-          if (chunk.total && chunk.current)
-            p = (chunk.current / chunk.total) * 100;
+          if (chunk.total && chunk.current) p = (chunk.current / chunk.total) * 100;
           else p = Math.min(p + 4, 90);
           setProgress(p);
           setStep(chunk.status || 'Downloading…');
@@ -600,13 +461,7 @@ function PullModal({ onClose }: { onClose: () => void }) {
         setPulling(false);
       }
     } else {
-      const steps = [
-        'Resolving…',
-        'Downloading layers…',
-        'Verifying…',
-        'Extracting…',
-        'Done',
-      ];
+      const steps = ['Resolving…', 'Downloading layers…', 'Verifying…', 'Extracting…', 'Done'];
       let p = 0;
       const iv = setInterval(() => {
         p += Math.random() * 14 + 3;
@@ -628,68 +483,42 @@ function PullModal({ onClose }: { onClose: () => void }) {
       width={480}
       footer={
         done ? (
-          <button className="btn btn-primary" onClick={onClose}>
-            Done
-          </button>
+          <Button onClick={onClose}>Done</Button>
         ) : (
           <>
-            <button className="btn" onClick={onClose}>
+            <Button variant="outline" onClick={onClose}>
               Cancel
-            </button>
-            <button
-              className="btn btn-primary"
-              onClick={() => void handlePull()}
-              disabled={!imageName.trim() || pulling}
-            >
+            </Button>
+            <Button onClick={() => void handlePull()} disabled={!imageName.trim() || pulling}>
               {pulling ? (
                 <>
                   <Spinner size={13} /> Pulling…
                 </>
               ) : (
                 <>
-                  <DownloadCloud size={13} /> Pull
+                  <DownloadCloud className="mr-1 h-3.5 w-3.5" /> Pull
                 </>
               )}
-            </button>
+            </Button>
           </>
         )
       }
     >
       {done ? (
-        <div style={{ textAlign: 'center', padding: '20px 0' }}>
-          <div
-            style={{
-              width: 48,
-              height: 48,
-              borderRadius: '50%',
-              background: 'var(--green-dim)',
-              border: '1px solid rgba(61,214,140,0.3)',
-              display: 'flex',
-              alignItems: 'center',
-              justifyContent: 'center',
-              margin: '0 auto 12px',
-            }}
-          >
-            <span style={{ color: 'var(--green)', fontSize: 20 }}>✓</span>
+        <div className="py-5 text-center">
+          <div className="mx-auto mb-3 flex h-12 w-12 items-center justify-center rounded-full border border-border bg-muted text-foreground">
+            ✓
           </div>
-          <div
-            style={{ fontSize: 14, fontWeight: 600, color: 'var(--text-0)' }}
-          >
-            Pull complete
-          </div>
-          <div
-            className="mono"
-            style={{ fontSize: 11, color: 'var(--text-2)', marginTop: 4 }}
-          >
+          <div className="text-[14px] font-semibold text-foreground">Pull complete</div>
+          <div className="mt-1 font-mono text-[11px] text-muted-foreground">
             {imageName}:{tag}
           </div>
         </div>
       ) : (
-        <div style={{ display: 'flex', flexDirection: 'column', gap: 14 }}>
-          <div style={{ display: 'flex', gap: 8 }}>
-            <input
-              className="input mono"
-              style={{ flex: 1 }}
+        <div className="flex flex-col gap-3.5">
+          <div className="flex gap-2">
+            <Input
+              className="flex-1 font-mono"
               placeholder="Image name…"
               value={query}
               autoFocus
@@ -698,23 +527,9 @@ function PullModal({ onClose }: { onClose: () => void }) {
                 setSelected('');
               }}
             />
-            <input
-              className="input mono"
-              style={{ width: 80 }}
-              placeholder="tag"
-              value={tag}
-              onChange={(e) => setTag(e.target.value)}
-            />
+            <Input className="w-20 font-mono" placeholder="tag" value={tag} onChange={(e) => setTag(e.target.value)} />
           </div>
-          <div
-            style={{
-              display: 'flex',
-              flexDirection: 'column',
-              gap: 4,
-              maxHeight: 200,
-              overflowY: 'auto',
-            }}
-          >
+          <div className="flex max-h-[200px] flex-col gap-1 overflow-y-auto">
             {filtered.map((img) => (
               <button
                 key={img.name}
@@ -722,100 +537,39 @@ function PullModal({ onClose }: { onClose: () => void }) {
                   setSelected(img.name);
                   setQuery(img.name);
                 }}
-                style={{
-                  display: 'flex',
-                  alignItems: 'center',
-                  gap: 10,
-                  padding: '7px 10px',
-                  borderRadius: 4,
-                  border: `1px solid ${selected === img.name ? 'rgba(77,158,255,0.3)' : 'var(--border)'}`,
-                  background:
-                    selected === img.name ? 'var(--blue-dim)' : 'var(--bg3)',
-                  textAlign: 'left',
-                  cursor: 'pointer',
-                  width: '100%',
-                }}
+                className={`flex w-full items-center gap-2.5 rounded-md border px-2.5 py-1.5 text-left ${
+                  selected === img.name ? 'border-foreground/30 bg-muted text-foreground' : 'border-border bg-muted/40 text-foreground'
+                }`}
               >
-                <span
-                  className="mono"
-                  style={{
-                    fontSize: 12,
-                    color:
-                      selected === img.name ? 'var(--blue)' : 'var(--text-0)',
-                    flex: 1,
-                  }}
-                >
+                <span className="flex-1 font-mono text-[12px]">
                   {img.name}
-                  <span style={{ color: 'var(--text-2)' }}>:{img.tag}</span>
+                  <span className="text-muted-foreground">:{img.tag}</span>
                 </span>
-                <span style={{ fontSize: 11, color: 'var(--text-2)' }}>
-                  {img.desc}
-                </span>
-                {selected === img.name && (
-                  <span style={{ color: 'var(--blue)' }}>✓</span>
-                )}
+                <span className="text-[11px] text-muted-foreground">{img.desc}</span>
+                {selected === img.name && <span>✓</span>}
               </button>
             ))}
           </div>
           {(pulling || progress > 0) && (
-            <div
-              style={{
-                background: 'var(--bg3)',
-                border: '1px solid var(--border)',
-                borderRadius: 4,
-                padding: '10px 12px',
-              }}
-            >
-              <div
-                style={{
-                  display: 'flex',
-                  justifyContent: 'space-between',
-                  marginBottom: 6,
-                }}
-              >
-                <span
-                  className="mono"
-                  style={{ fontSize: 11, color: 'var(--text-1)' }}
-                >
-                  {step}
-                </span>
-                <span
-                  className="mono"
-                  style={{ fontSize: 11, color: 'var(--blue)' }}
-                >
-                  {Math.round(progress)}%
-                </span>
+            <div className="rounded-md border border-border bg-muted p-3">
+              <div className="mb-1.5 flex justify-between">
+                <span className="font-mono text-[11px] text-muted-foreground">{step}</span>
+                <span className="font-mono text-[11px] text-foreground">{Math.round(progress)}%</span>
               </div>
-              <div className="progress-track">
-                <div
-                  className="progress-fill"
-                  style={{ width: `${progress}%` }}
-                />
-              </div>
-              <div
-                className="mono"
-                style={{ fontSize: 10, color: 'var(--text-2)', marginTop: 5 }}
-              >
+              <Progress value={progress} />
+              <div className="mt-1.5 font-mono text-[10px] text-muted-foreground">
                 {imageName}:{tag}
               </div>
             </div>
           )}
-          {error && (
-            <div style={{ color: 'var(--red)', fontSize: 11.5 }}>{error}</div>
-          )}
+          {error && <div className="text-[11.5px] text-destructive">{error}</div>}
         </div>
       )}
     </Modal>
   );
 }
 
-function PushModal({
-  image,
-  onClose,
-}: {
-  image: DockerImage;
-  onClose: () => void;
-}) {
+function PushModal({ image, onClose }: { image: DockerImage; onClose: () => void }) {
   const [registry, setRegistry] = useState('docker.io');
   const [tag, setTag] = useState(image.tag);
   const [pushing, setPushing] = useState(false);
@@ -824,7 +578,6 @@ function PushModal({
 
   function handlePush() {
     setPushing(true);
-    // Simulate push progress (real push would use a streaming invoke)
     let p = 0;
     const iv = setInterval(() => {
       p += Math.random() * 10 + 5;
@@ -844,137 +597,66 @@ function PushModal({
       width={440}
       footer={
         done ? (
-          <button className="btn btn-primary" onClick={onClose}>
-            Done
-          </button>
+          <Button onClick={onClose}>Done</Button>
         ) : (
           <>
-            <button className="btn" onClick={onClose}>
+            <Button variant="outline" onClick={onClose}>
               Cancel
-            </button>
-            <button
-              className="btn btn-primary"
-              onClick={handlePush}
-              disabled={pushing}
-            >
+            </Button>
+            <Button onClick={handlePush} disabled={pushing}>
               {pushing ? (
                 <>
                   <Spinner size={13} /> Pushing…
                 </>
               ) : (
                 <>
-                  <UploadCloud size={13} /> Push
+                  <UploadCloud className="mr-1 h-3.5 w-3.5" /> Push
                 </>
               )}
-            </button>
+            </Button>
           </>
         )
       }
     >
       {done ? (
-        <div style={{ textAlign: 'center', padding: '20px 0' }}>
-          <div
-            style={{
-              width: 48,
-              height: 48,
-              borderRadius: '50%',
-              background: 'var(--green-dim)',
-              display: 'flex',
-              alignItems: 'center',
-              justifyContent: 'center',
-              margin: '0 auto 12px',
-            }}
-          >
-            <span style={{ color: 'var(--green)', fontSize: 20 }}>✓</span>
+        <div className="py-5 text-center">
+          <div className="mx-auto mb-3 flex h-12 w-12 items-center justify-center rounded-full bg-muted text-foreground">
+            ✓
           </div>
-          <div
-            style={{ fontSize: 14, fontWeight: 600, color: 'var(--text-0)' }}
-          >
-            Push complete
-          </div>
-          <div
-            className="mono"
-            style={{ fontSize: 11, color: 'var(--text-2)', marginTop: 4 }}
-          >
+          <div className="text-[14px] font-semibold text-foreground">Push complete</div>
+          <div className="mt-1 font-mono text-[11px] text-muted-foreground">
             {registry}/{image.repository}:{tag}
           </div>
         </div>
       ) : (
-        <div style={{ display: 'flex', flexDirection: 'column', gap: 14 }}>
+        <div className="flex flex-col gap-3.5">
           <Field label="Registry">
             <select
-              className="select"
+              className="h-8 w-full rounded-md border border-input bg-background px-2 text-sm"
               value={registry}
               onChange={(e) => setRegistry(e.target.value)}
             >
               <option value="docker.io">Docker Hub (docker.io)</option>
-              <option value="ghcr.io">
-                GitHub Container Registry (ghcr.io)
-              </option>
+              <option value="ghcr.io">GitHub Container Registry (ghcr.io)</option>
               <option value="custom">Custom…</option>
             </select>
           </Field>
           <Field label="Tag">
-            <input
-              className="input mono"
-              value={tag}
-              onChange={(e) => setTag(e.target.value)}
-            />
+            <Input className="font-mono" value={tag} onChange={(e) => setTag(e.target.value)} />
           </Field>
-          <div
-            style={{
-              background: 'var(--bg0)',
-              border: '1px solid var(--border)',
-              borderRadius: 4,
-              padding: '8px 12px',
-            }}
-          >
-            <div
-              className="mono"
-              style={{
-                fontSize: 9.5,
-                color: 'var(--text-2)',
-                textTransform: 'uppercase',
-                marginBottom: 4,
-              }}
-            >
-              Destination
-            </div>
-            <div
-              className="mono"
-              style={{ fontSize: 12, color: 'var(--text-0)' }}
-            >
+          <div className="rounded-md border border-border bg-muted p-3">
+            <div className="mb-1 font-mono text-[9.5px] uppercase text-muted-foreground">Destination</div>
+            <div className="font-mono text-[12px] text-foreground">
               {registry}/{image.repository}:{tag}
             </div>
           </div>
           {pushing && (
             <div>
-              <div
-                style={{
-                  display: 'flex',
-                  justifyContent: 'space-between',
-                  marginBottom: 5,
-                }}
-              >
-                <span
-                  className="mono"
-                  style={{ fontSize: 11, color: 'var(--text-1)' }}
-                >
-                  Pushing layers…
-                </span>
-                <span
-                  className="mono"
-                  style={{ fontSize: 11, color: 'var(--blue)' }}
-                >
-                  {Math.round(progress)}%
-                </span>
+              <div className="mb-1 flex justify-between">
+                <span className="font-mono text-[11px] text-muted-foreground">Pushing layers…</span>
+                <span className="font-mono text-[11px] text-foreground">{Math.round(progress)}%</span>
               </div>
-              <div className="progress-track">
-                <div
-                  className="progress-fill"
-                  style={{ width: `${progress}%` }}
-                />
-              </div>
+              <Progress value={progress} />
             </div>
           )}
         </div>

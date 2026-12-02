@@ -2,6 +2,15 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Terminal } from '@xterm/xterm';
 import { FitAddon } from '@xterm/addon-fit';
 import '@xterm/xterm/css/xterm.css';
+import { Button } from '@/components/ui/button';
+import { Input } from '@/components/ui/input';
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from '@/components/ui/select';
 import { useContainerStore, useTerminalStore, useAppStore } from '../../store';
 import { TerminalTab } from '../../store/types';
 import { ViewHeader } from '../shared/ui';
@@ -14,15 +23,7 @@ import {
 } from '../../backend/docker';
 import { isTauri } from '../../backend/utils';
 
-const TAB_COLORS = [
-  'var(--blue)',
-  'var(--green)',
-  'var(--purple)',
-  'var(--amber)',
-  'var(--red)',
-  'var(--cyan)',
-  'var(--pink)',
-];
+const TAB_COLORS = ['#e5e5e5', '#d4d4d4', '#c4c4c4', '#b8b8b8', '#a3a3a3', '#9a9a9a', '#8a8a8a'];
 
 const STORAGE_KEY = 'dock:terminal-history';
 
@@ -78,7 +79,6 @@ export default function TerminalView() {
     setFontSize,
   } = useTerminalStore();
 
-  // Preselect a container when navigated from the Containers view
   useEffect(() => {
     if (terminalTargetContainerId) {
       setContainerId(terminalTargetContainerId);
@@ -91,7 +91,6 @@ export default function TerminalView() {
     [containers]
   );
 
-  // Persist tabs on change
   useEffect(() => {
     savePersisted(tabs.filter((t) => t.history.length > 0));
   }, [tabs]);
@@ -100,12 +99,9 @@ export default function TerminalView() {
     ? (sessionMapRef.current.get(activeTabId) ?? null)
     : null;
 
-  // Always-current session id so the mount-time onData callback can read
-  // which session is active *at keystroke time* (not at mount time).
   const activeSessionIdRef = useRef<string | null>(null);
   activeSessionIdRef.current = activeSessionId;
 
-  // Initialize xterm.js once
   useEffect(() => {
     if (!terminalContainer.current || termRef.current) return;
 
@@ -116,23 +112,23 @@ export default function TerminalView() {
       theme: {
         background: '#0e0e10',
         foreground: '#f2f2f4',
-        cursor: '#4d9eff',
-        selectionBackground: '#4d9eff33',
+        cursor: '#e5e5e5',
+        selectionBackground: '#ffffff22',
         black: '#1c1c1f',
-        red: '#f25f5c',
-        green: '#3dd68c',
-        yellow: '#f5a623',
-        blue: '#4d9eff',
-        magenta: '#a78bfa',
-        cyan: '#4d9eff',
+        red: '#a3a3a3',
+        green: '#d4d4d4',
+        yellow: '#b8b8b8',
+        blue: '#e5e5e5',
+        magenta: '#c4c4c4',
+        cyan: '#e5e5e5',
         white: '#a8a8b3',
         brightBlack: '#2e2e34',
-        brightRed: '#f25f5c',
-        brightGreen: '#3dd68c',
-        brightYellow: '#f5a623',
-        brightBlue: '#4d9eff',
-        brightMagenta: '#a78bfa',
-        brightCyan: '#4d9eff',
+        brightRed: '#a3a3a3',
+        brightGreen: '#d4d4d4',
+        brightYellow: '#b8b8b8',
+        brightBlue: '#e5e5e5',
+        brightMagenta: '#c4c4c4',
+        brightCyan: '#e5e5e5',
         brightWhite: '#f2f2f4',
       },
     });
@@ -147,8 +143,6 @@ export default function TerminalView() {
       if (sid) execSessionWrite(sid, data).catch(() => {});
     });
 
-    // Forward terminal resize events (from fit() or window resizes) to the
-    // backend so the container's pty follows the viewport size.
     term.onResize(({ cols, rows }) => {
       const sid = activeSessionIdRef.current;
       if (sid && isTauri()) {
@@ -170,12 +164,9 @@ export default function TerminalView() {
       termRef.current = null;
       fitAddonRef.current = null;
     };
-    // Mount-only init: fontSize is captured at mount time; the dedicated
-    // effect below keeps the live terminal in sync with font size changes.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
-  // Update xterm font size when changed
   useEffect(() => {
     if (termRef.current) {
       termRef.current.options.fontSize = fontSize;
@@ -183,9 +174,6 @@ export default function TerminalView() {
     fitAddonRef.current?.fit();
   }, [fontSize]);
 
-  // Replay history when switching tabs. Reads the tab from the store directly
-  // so this only fires on tab switches — NOT on every pushLine (which would
-  // clear and rewrite the screen while typing).
   useEffect(() => {
     const term = termRef.current;
     if (!term) return;
@@ -231,12 +219,10 @@ export default function TerminalView() {
         connected: true,
       });
 
-      // Get the newly created tab id
       const state = useTerminalStore.getState();
       const tab = state.tabs[state.tabs.length - 1];
       sessionMapRef.current.set(tab.id, sid);
 
-      // Listen for output
       const unsub = await onExecOutput((chunk) => {
         if (chunk.sessionId === sid) {
           termRef.current?.write(chunk.data.replace(/\n/g, '\r\n'));
@@ -245,7 +231,6 @@ export default function TerminalView() {
       });
       unlistenRef.current = unsub;
 
-      // Sync the container pty to the current viewport size
       const dims = fitAddonRef.current?.proposeDimensions();
       if (dims) {
         execSessionResize(sid, dims.cols, dims.rows).catch(() => {});
@@ -298,7 +283,6 @@ export default function TerminalView() {
     setPersistedTabs((prev) => prev.filter((t) => t.id !== id));
   }
 
-  // Cleanup on unmount
   useEffect(() => {
     return () => {
       unlistenRef.current?.();
@@ -308,66 +292,30 @@ export default function TerminalView() {
   const activeTab = tabs.find((t) => t.id === activeTabId);
 
   return (
-    <div
-      style={{
-        display: 'flex',
-        flexDirection: 'column',
-        flex: 1,
-        overflow: 'hidden',
-      }}
-    >
-      <ViewHeader
-        title="Terminal"
-        subtitle="Execute commands inside containers"
-      />
+    <div className="flex flex-1 flex-col overflow-hidden">
+      <ViewHeader title="Terminal" subtitle="Execute commands inside containers" />
 
-      {/* Tab bar */}
       {tabs.length > 0 && (
-        <div
-          style={{
-            display: 'flex',
-            alignItems: 'center',
-            gap: 2,
-            padding: '4px 8px 0',
-            background: 'var(--bg2)',
-            borderBottom: '1px solid var(--border)',
-            flexShrink: 0,
-          }}
-        >
+        <div className="flex items-center gap-1 border-b border-border bg-muted px-2 pt-1">
           {tabs.map((tab, i) => (
             <button
               key={tab.id}
-              className={`nav-item ${tab.id === activeTabId ? 'active' : ''}`}
               onClick={() => setActiveTab(tab.id)}
-              style={{
-                flex: '0 0 auto',
-                padding: '4px 10px',
-                fontSize: 11,
-                gap: 6,
-                borderTopLeftRadius: 4,
-                borderTopRightRadius: 4,
-                borderLeft: '1px solid transparent',
-                borderRight: '1px solid transparent',
-                borderTop: `2px solid ${TAB_COLORS[i % TAB_COLORS.length]}`,
-              }}
+              className={`relative flex items-center gap-1.5 rounded-t-md border-l border-r border-t border-border px-3 py-1 text-[11px] ${
+                tab.id === activeTabId ? 'bg-background text-foreground' : 'text-muted-foreground'
+              }`}
+              style={{ borderTopColor: TAB_COLORS[i % TAB_COLORS.length], borderTopWidth: 2 }}
             >
-              <span style={{ flex: 1 }}>{tab.label}</span>
+              <span className="flex-1">{tab.label}</span>
               {tab.connected && (
-                <span
-                  style={{
-                    width: 6,
-                    height: 6,
-                    borderRadius: '50%',
-                    background: 'var(--green)',
-                  }}
-                />
+                <span className="h-1.5 w-1.5 rounded-full bg-foreground" />
               )}
               <span
                 onClick={(e) => {
                   e.stopPropagation();
                   handleCloseTab(tab.id);
                 }}
-                style={{ color: 'var(--text-2)', fontSize: 13, lineHeight: 1 }}
+                className="cursor-pointer text-muted-foreground hover:text-foreground"
               >
                 ×
               </span>
@@ -376,141 +324,75 @@ export default function TerminalView() {
         </div>
       )}
 
-      {/* Toolbar */}
-      <div className="toolbar" style={{ flexShrink: 0 }}>
-        <select
-          className="select"
-          style={{ width: 220 }}
-          value={containerId}
-          onChange={(e) => setContainerId(e.target.value)}
-          disabled={connecting}
-        >
-          <option value="">Select a running container…</option>
-          {running.map((c) => (
-            <option key={c.id} value={c.id}>
-              {c.name} (
-              {c.image?.split('/').pop()?.split(':')[0] ?? c.id.slice(0, 12)})
-            </option>
-          ))}
-        </select>
-        <input
-          className="input mono"
-          style={{ width: 110 }}
-          value={shell}
-          onChange={(e) => setShell(e.target.value)}
-          placeholder="/bin/sh"
-          disabled={connecting}
-        />
-        <select
-          className="select mono"
-          style={{ width: 60 }}
-          value={fontSize}
-          onChange={(e) => setFontSize(Number(e.target.value))}
-        >
-          {[10, 11, 12, 13, 14, 15, 16, 18, 20].map((s) => (
-            <option key={s} value={s}>
-              {s}
-            </option>
-          ))}
-        </select>
+      <div className="flex shrink-0 items-center gap-2 border-b border-border px-3 py-2">
+        <Select value={containerId} onValueChange={setContainerId} disabled={connecting}>
+          <SelectTrigger className="w-[220px]">
+            <SelectValue placeholder="Select a running container…" />
+          </SelectTrigger>
+          <SelectContent>
+            {running.map((c) => (
+              <SelectItem key={c.id} value={c.id}>
+                {c.name} ({c.image?.split('/').pop()?.split(':')[0] ?? c.id.slice(0, 12)})
+              </SelectItem>
+            ))}
+          </SelectContent>
+        </Select>
+        <Input className="w-[110px] font-mono" value={shell} onChange={(e) => setShell(e.target.value)} placeholder="/bin/sh" disabled={connecting} />
+        <Select value={String(fontSize)} onValueChange={(v) => setFontSize(Number(v))}>
+          <SelectTrigger className="w-[60px] font-mono">
+            <SelectValue />
+          </SelectTrigger>
+          <SelectContent>
+            {[10, 11, 12, 13, 14, 15, 16, 18, 20].map((s) => (
+              <SelectItem key={s} value={String(s)}>
+                {s}
+              </SelectItem>
+            ))}
+          </SelectContent>
+        </Select>
         {!isTauri() && (
-          <span style={{ color: 'var(--amber)', fontSize: 11, marginLeft: 8 }}>
-            Terminal requires native app
-          </span>
+          <span className="ml-2 text-[11px] text-muted-foreground">Terminal requires native app</span>
         )}
-        <div style={{ marginLeft: 'auto', display: 'flex', gap: 6 }}>
+        <div className="ml-auto flex gap-2">
           {persistedTabs.length > 0 && (
-            <button
-              className="btn"
-              onClick={() => setShowHistory(!showHistory)}
-            >
+            <Button variant="outline" size="sm" onClick={() => setShowHistory(!showHistory)}>
               History ({persistedTabs.length})
-            </button>
+            </Button>
           )}
           {activeSessionId ? (
-            <button
-              className="btn btn-danger"
-              onClick={() => void handleDisconnect()}
-            >
+            <Button variant="destructive" size="sm" onClick={() => void handleDisconnect()}>
               Disconnect
-            </button>
+            </Button>
           ) : activeTab && !activeTab.connected ? (
-            <button
-              className="btn"
-              onClick={() =>
-                void handleConnect(activeTab.targetId, activeTab.shell)
-              }
-            >
+            <Button size="sm" onClick={() => void handleConnect(activeTab.targetId, activeTab.shell)}>
               Reconnect
-            </button>
+            </Button>
           ) : (
-            <button
-              className="btn btn-primary"
-              onClick={() => void handleConnect()}
-              disabled={!containerId || connecting || !isTauri()}
-            >
+            <Button size="sm" onClick={() => void handleConnect()} disabled={!containerId || connecting || !isTauri()}>
               {connecting ? 'Connecting…' : 'Connect'}
-            </button>
+            </Button>
           )}
         </div>
       </div>
 
-      {/* Terminal output area */}
-      <div
-        ref={terminalContainer}
-        style={{ flex: 1, overflow: 'hidden', padding: '4px 0' }}
-      />
+      <div ref={terminalContainer} className="flex-1 overflow-hidden p-1" />
 
-      {/* History drawer */}
       {showHistory && persistedTabs.length > 0 && (
-        <div
-          style={{
-            borderTop: '1px solid var(--border)',
-            background: 'var(--bg2)',
-            maxHeight: 200,
-            overflowY: 'auto',
-            flexShrink: 0,
-          }}
-        >
-          <div
-            style={{
-              padding: '6px 10px',
-              fontSize: 10,
-              fontWeight: 600,
-              color: 'var(--text-2)',
-              textTransform: 'uppercase',
-            }}
-          >
+        <div className="max-h-[200px] shrink-0 overflow-y-auto border-t border-border bg-muted">
+          <div className="px-3 py-1.5 text-[10px] font-semibold uppercase text-muted-foreground">
             Previous Sessions
           </div>
           {persistedTabs.map((tab) => (
-            <div
-              key={tab.id}
-              style={{
-                display: 'flex',
-                alignItems: 'center',
-                gap: 8,
-                padding: '4px 10px',
-                fontSize: 12,
-              }}
-            >
-              <span style={{ flex: 1 }}>
+            <div key={tab.id} className="flex items-center gap-2 px-3 py-1.5 text-[12px]">
+              <span className="flex-1">
                 {tab.label} — {tab.history.length} lines
               </span>
-              <button
-                className="btn"
-                style={{ fontSize: 10 }}
-                onClick={() => handleReplay(tab)}
-              >
+              <Button size="sm" variant="outline" onClick={() => handleReplay(tab)}>
                 Replay
-              </button>
-              <button
-                className="btn"
-                style={{ fontSize: 10 }}
-                onClick={() => handleDeletePersisted(tab.id)}
-              >
+              </Button>
+              <Button size="sm" variant="outline" onClick={() => handleDeletePersisted(tab.id)}>
                 Delete
-              </button>
+              </Button>
             </div>
           ))}
         </div>

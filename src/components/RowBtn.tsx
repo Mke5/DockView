@@ -1,4 +1,5 @@
 import React from 'react';
+import { Button as ShadButton } from '@/components/ui/button';
 
 export function RowBtn({
   title,
@@ -14,16 +15,15 @@ export function RowBtn({
   children: React.ReactNode;
 }) {
   return (
-    <button
-      className="btn-icon"
+    <ShadButton
+      variant="ghost"
+      size="icon"
       title={title}
       disabled={disabled}
       onClick={onClick}
-      style={
-        danger ? ({ color: 'var(--red)' } as React.CSSProperties) : undefined
-      }
+      className={danger ? 'text-destructive' : ''}
     >
       {children}
-    </button>
+    </ShadButton>
   );
 }

@@ -1,4 +1,5 @@
 import React from 'react';
+import { Button as ShadButton } from '@/components/ui/button';
 
 export function Button({
   variant = 'primary',
@@ -13,15 +14,14 @@ export function Button({
   disabled?: boolean;
   children: React.ReactNode;
 }) {
-  const cls = variant === 'primary' ? 'btn btn-primary' : 'btn';
-
   return (
-    <button
-      className={`${cls} ${className}`}
+    <ShadButton
+      variant={variant === 'primary' ? 'default' : 'secondary'}
+      className={className}
       onClick={onClick}
       disabled={disabled}
     >
       {children}
-    </button>
+    </ShadButton>
   );
 }

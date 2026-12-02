@@ -1,5 +1,10 @@
-import React, { useEffect } from 'react';
-import { X } from 'lucide-react';
+import React from 'react';
+
+import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from '@/components/ui/dialog';
+import { Label } from '@/components/ui/label';
+import { Switch } from '@/components/ui/switch';
+import { Badge } from '@/components/ui/badge';
+import { Progress } from '@/components/ui/progress';
 
 // ─── Modal ────────────────────────────────────────────────────────────────────
 
@@ -16,31 +21,16 @@ export function Modal({
   width?: number;
   footer?: React.ReactNode;
 }) {
-  useEffect(() => {
-    const handler = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') onClose();
-    };
-    window.addEventListener('keydown', handler);
-    return () => window.removeEventListener('keydown', handler);
-  }, [onClose]);
-
   return (
-    <div className="modal-backdrop" onClick={onClose}>
-      <div
-        className="modal-box"
-        style={{ width }}
-        onClick={(e) => e.stopPropagation()}
-      >
-        <div className="modal-head">
-          <span className="modal-title">{title}</span>
-          <button className="btn-icon" onClick={onClose}>
-            <X size={14} />
-          </button>
-        </div>
-        <div className="modal-body">{children}</div>
-        {footer && <div className="modal-foot">{footer}</div>}
-      </div>
-    </div>
+    <Dialog open onOpenChange={(open) => { if (!open) onClose(); }}>
+      <DialogContent style={{ maxWidth: width }} className="bg-card text-card-foreground">
+        <DialogHeader>
+          <DialogTitle>{title}</DialogTitle>
+        </DialogHeader>
+        <div className="max-h-[70vh] overflow-y-auto">{children}</div>
+        {footer && <DialogFooter>{footer}</DialogFooter>}
+      </DialogContent>
+    </Dialog>
   );
 }
 
@@ -59,7 +49,7 @@ export function Field({
 }) {
   return (
     <div style={{ display: 'flex', flexDirection: 'column', gap: 4 }}>
-      <label className="field-label">{label}</label>
+      <Label className="field-label">{label}</Label>
       {children}
       {hint && <span className="field-hint">{hint}</span>}
       {error && (
@@ -90,7 +80,7 @@ export function Toggle({
         <div style={{ fontSize: 12.5, color: 'var(--text-0)' }}>{label}</div>
         {hint && <div className="field-hint">{hint}</div>}
       </div>
-      <div className={`toggle ${value ? 'on' : ''}`} />
+      <Switch checked={value} onCheckedChange={onChange} />
     </div>
   );
 }
@@ -101,10 +91,10 @@ export function StatusBadge({ status }: { status: string }) {
   const pulse =
     status === 'running' || status === 'building' || status === 'checking';
   return (
-    <span className={`badge badge-${status}`}>
+    <Badge variant="secondary" className={`badge badge-${status}`}>
       <span className={`badge-dot ${pulse ? 'pulse' : ''}`} />
       {status}
-    </span>
+    </Badge>
   );
 }
 
@@ -117,17 +107,10 @@ export function ProgressBar({
   value: number;
   color?: string;
 }) {
-  return (
-    <div className="progress-track" style={{ flex: 1 }}>
-      <div
-        className="progress-fill"
-        style={{ width: `${value}%`, background: color }}
-      />
-    </div>
-  );
+  return <Progress value={value} className="flex-1" style={{ background: color }} />;
 }
 
-// ─── Dropdown primitives ──────────────────────────────────────────────────────
+// ─── Dropdown primitives (kept as-is) ────────────────────────────────────────
 
 export function DropdownMenu({
   right,

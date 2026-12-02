@@ -20,6 +20,8 @@ import { isTauri } from './backend/utils';
 import { initDockerBridge } from './backend/bridge';
 import { ErrorBoundary } from './components/shared/ErrorBoundary';
 import { useKeyboardShortcuts } from './hooks/useKeyboardShortcuts';
+import { TooltipProvider } from './components/ui/tooltip';
+import { Toaster } from './components/ui/sonner';
 
 const VIEW_ORDER = [
   'containers',
@@ -88,32 +90,35 @@ export default function App() {
   }, [activeView]);
 
   return (
-    <div
-      style={{
-        display: 'flex',
-        flexDirection: 'column',
-        height: '100vh',
-        overflow: 'hidden',
-      }}
-    >
-      <Titlebar />
-      <div style={{ display: 'flex', flex: 1, overflow: 'hidden' }}>
-        <Sidebar />
-        <main
-          style={{
-            flex: 1,
-            display: 'flex',
-            flexDirection: 'column',
-            overflow: 'hidden',
-            background: 'var(--bg1)',
-          }}
-        >
-          <ErrorBoundary name={activeView} key={activeView}>
-            {renderView()}
-          </ErrorBoundary>
-        </main>
+    <TooltipProvider>
+      <div
+        style={{
+          display: 'flex',
+          flexDirection: 'column',
+          height: '100vh',
+          overflow: 'hidden',
+        }}
+      >
+        <Titlebar />
+        <div style={{ display: 'flex', flex: 1, overflow: 'hidden' }}>
+          <Sidebar />
+          <main
+            style={{
+              flex: 1,
+              display: 'flex',
+              flexDirection: 'column',
+              overflow: 'hidden',
+              background: 'var(--bg1)',
+            }}
+          >
+            <ErrorBoundary name={activeView} key={activeView}>
+              {renderView()}
+            </ErrorBoundary>
+          </main>
+        </div>
+        <StatusBar />
       </div>
-      <StatusBar />
-    </div>
+      <Toaster />
+    </TooltipProvider>
   );
 }
