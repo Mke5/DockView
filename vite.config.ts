@@ -15,6 +15,19 @@ export default defineConfig(async () => ({
     },
   },
 
+  build: {
+    rollupOptions: {
+      output: {
+        manualChunks: {
+          react: ["react", "react-dom"],
+          charts: ["recharts"],
+          terminal: ["@xterm/xterm", "@xterm/addon-fit"],
+          ui: ["radix-ui", "lucide-react", "sonner", "class-variance-authority"],
+        },
+      },
+    },
+  },
+
   // Vite options tailored for Tauri development and only applied in `tauri dev` or `tauri build`
   //
   // 1. prevent Vite from obscuring rust errors
