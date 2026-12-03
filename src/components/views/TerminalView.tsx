@@ -301,7 +301,7 @@ export default function TerminalView() {
             <button
               key={tab.id}
               onClick={() => setActiveTab(tab.id)}
-              className={`relative flex items-center gap-1.5 rounded-t-md border-l border-r border-t border-border px-3 py-1 text-[11px] ${
+              className={`relative flex items-center gap-1.5 rounded-t-md border-l border-r border-t border-border px-3 py-1 text-[13px] ${
                 tab.id === activeTabId ? 'bg-background text-foreground' : 'text-muted-foreground'
               }`}
               style={{ borderTopColor: TAB_COLORS[i % TAB_COLORS.length], borderTopWidth: 2 }}
@@ -351,7 +351,7 @@ export default function TerminalView() {
           </SelectContent>
         </Select>
         {!isTauri() && (
-          <span className="ml-2 text-[11px] text-muted-foreground">Terminal requires native app</span>
+          <span className="ml-2 text-[13px] text-muted-foreground">Terminal requires native app</span>
         )}
         <div className="ml-auto flex gap-2">
           {persistedTabs.length > 0 && (
@@ -379,11 +379,11 @@ export default function TerminalView() {
 
       {showHistory && persistedTabs.length > 0 && (
         <div className="max-h-[200px] shrink-0 overflow-y-auto border-t border-border bg-muted">
-          <div className="px-3 py-1.5 text-[10px] font-semibold uppercase text-muted-foreground">
+          <div className="px-3 py-1.5 text-[12px] font-semibold uppercase text-muted-foreground">
             Previous Sessions
           </div>
           {persistedTabs.map((tab) => (
-            <div key={tab.id} className="flex items-center gap-2 px-3 py-1.5 text-[12px]">
+            <div key={tab.id} className="flex items-center gap-2 px-3 py-1.5 text-[14px]">
               <span className="flex-1">
                 {tab.label} — {tab.history.length} lines
               </span>

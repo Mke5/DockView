@@ -43,7 +43,7 @@ function MiniChart({
       <div style={{ marginBottom: 16 }}>
         <div
           style={{
-            fontSize: 10,
+            fontSize: 12,
             color: 'var(--text-2)',
             marginBottom: 4,
             fontWeight: 600,
@@ -55,7 +55,7 @@ function MiniChart({
           {formatter ? formatter(Number(val)) : Number(val).toFixed(1)}
           {unit}
         </div>
-        <div style={{ fontSize: 9.5, color: 'var(--text-2)', marginTop: 2 }}>
+        <div style={{ fontSize: 11.5, color: 'var(--text-2)', marginTop: 2 }}>
           Collecting data…
         </div>
       </div>
@@ -76,10 +76,10 @@ function MiniChart({
           marginBottom: 4,
         }}
       >
-        <span style={{ fontSize: 10, color: 'var(--text-2)', fontWeight: 600 }}>
+        <span style={{ fontSize: 12, color: 'var(--text-2)', fontWeight: 600 }}>
           {label}
         </span>
-        <span className="mono" style={{ fontSize: 11, fontWeight: 600, color }}>
+        <span className="mono" style={{ fontSize: 13, fontWeight: 600, color }}>
           {current}
           {unit}
         </span>
@@ -107,7 +107,7 @@ function MiniChart({
               background: 'var(--bg3)',
               border: '1px solid var(--border)',
               borderRadius: 4,
-              fontSize: 11,
+              fontSize: 13,
             }}
             labelFormatter={() => ''}
             formatter={(value: unknown) => [
@@ -141,7 +141,7 @@ function NetworkChart({ data }: NetworkChartProps) {
     <div style={{ marginBottom: 12 }}>
       <div
         style={{
-          fontSize: 10,
+          fontSize: 12,
           color: 'var(--text-2)',
           marginBottom: 4,
           fontWeight: 600,
@@ -150,10 +150,10 @@ function NetworkChart({ data }: NetworkChartProps) {
         Network I/O
       </div>
       <div style={{ display: 'flex', gap: 20, marginBottom: 6 }}>
-        <div className="mono" style={{ fontSize: 11, color: 'var(--blue)' }}>
+        <div className="mono" style={{ fontSize: 13, color: 'var(--blue)' }}>
           RX {formatBytesPerSec(data[data.length - 1].networkRx)}
         </div>
-        <div className="mono" style={{ fontSize: 11, color: 'var(--purple)' }}>
+        <div className="mono" style={{ fontSize: 13, color: 'var(--purple)' }}>
           TX {formatBytesPerSec(data[data.length - 1].networkTx)}
         </div>
       </div>
@@ -204,7 +204,7 @@ function BlockIOChart({ data }: BlockIOChartProps) {
     <div style={{ marginBottom: 12 }}>
       <div
         style={{
-          fontSize: 10,
+          fontSize: 12,
           color: 'var(--text-2)',
           marginBottom: 4,
           fontWeight: 600,
@@ -213,10 +213,10 @@ function BlockIOChart({ data }: BlockIOChartProps) {
         Block I/O
       </div>
       <div style={{ display: 'flex', gap: 20, marginBottom: 6 }}>
-        <div className="mono" style={{ fontSize: 11, color: 'var(--green)' }}>
+        <div className="mono" style={{ fontSize: 13, color: 'var(--green)' }}>
           Read {formatBytesPerSec(data[data.length - 1].blockRead)}
         </div>
-        <div className="mono" style={{ fontSize: 11, color: 'var(--amber)' }}>
+        <div className="mono" style={{ fontSize: 13, color: 'var(--amber)' }}>
           Write {formatBytesPerSec(data[data.length - 1].blockWrite)}
         </div>
       </div>
@@ -266,7 +266,7 @@ export default function StatsCharts({ stats }: Props) {
       <div
         className="mono"
         style={{
-          fontSize: 9.5,
+          fontSize: 11.5,
           fontWeight: 600,
           textTransform: 'uppercase',
           letterSpacing: '0.08em',

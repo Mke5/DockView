@@ -27,10 +27,10 @@ export function Modal({ title, onClose, children, width = 480, footer }: { title
 export function Field({ label, hint, error, children }: { label: string; hint?: string; error?: string; children: React.ReactNode }) {
   return (
     <div className="flex flex-col gap-1">
-      <Label className="text-[11.5px] font-medium text-muted-foreground">{label}</Label>
+      <Label className="text-[13.5px] font-medium text-muted-foreground">{label}</Label>
       {children}
-      {hint && <span className="text-[10px] text-muted-foreground">{hint}</span>}
-      {error && <span className="text-[10px] text-destructive">{error}</span>}
+      {hint && <span className="text-[12px] text-muted-foreground">{hint}</span>}
+      {error && <span className="text-[12px] text-destructive">{error}</span>}
     </div>
   );
 }
@@ -41,8 +41,8 @@ export function Toggle({ label, hint, value, onChange }: { label: string; hint?:
   return (
     <div className="flex cursor-pointer items-center justify-between gap-3 rounded-md border border-border bg-muted/40 p-3" onClick={() => onChange(!value)}>
       <div>
-        <div className="text-[12.5px] text-foreground">{label}</div>
-        {hint && <div className="text-[10px] text-muted-foreground">{hint}</div>}
+        <div className="text-[14.5px] text-foreground">{label}</div>
+        {hint && <div className="text-[12px] text-muted-foreground">{hint}</div>}
       </div>
       <Switch checked={value} onCheckedChange={onChange} />
     </div>
@@ -88,12 +88,12 @@ export function DropdownMenu({ right, children }: { right?: boolean; children: R
 }
 
 export function DropdownHeader({ children }: { children: React.ReactNode }) {
-  return <div className="px-2 py-1.5 text-[10px] font-semibold uppercase tracking-wider text-muted-foreground">{children}</div>;
+  return <div className="px-2 py-1.5 text-[12px] font-semibold uppercase tracking-wider text-muted-foreground">{children}</div>;
 }
 
 export function DropdownItem({ children, active, onClick, suffix }: { children: React.ReactNode; active?: boolean; onClick?: () => void; suffix?: React.ReactNode }) {
   return (
-    <button className={`flex w-full items-center gap-2 rounded-sm px-2 py-1.5 text-left text-[12px] transition-colors ${active ? 'bg-muted text-foreground' : 'text-muted-foreground hover:bg-muted/50 hover:text-foreground'}`} onClick={onClick}>
+    <button className={`flex w-full items-center gap-2 rounded-sm px-2 py-1.5 text-left text-[14px] transition-colors ${active ? 'bg-muted text-foreground' : 'text-muted-foreground hover:bg-muted/50 hover:text-foreground'}`} onClick={onClick}>
       <span className="flex-1">{children}</span>
       {suffix && <span className="ml-auto text-muted-foreground">{suffix}</span>}
     </button>
@@ -106,8 +106,8 @@ export function ViewHeader({ title, subtitle, children }: { title: string; subti
   return (
     <div className="flex items-center gap-3 border-b border-border px-4 py-2.5">
       <div className="flex-1">
-        <div className="text-[13px] font-semibold text-foreground">{title}</div>
-        {subtitle && <div className="text-[10.5px] text-muted-foreground">{subtitle}</div>}
+        <div className="text-[15px] font-semibold text-foreground">{title}</div>
+        {subtitle && <div className="text-[12.5px] text-muted-foreground">{subtitle}</div>}
       </div>
       {children}
     </div>
@@ -119,8 +119,8 @@ export function ViewHeader({ title, subtitle, children }: { title: string; subti
 export function KVRow({ label, value }: { label: string; value: React.ReactNode }) {
   return (
     <>
-      <span className="font-mono text-[10px] text-muted-foreground">{label}</span>
-      <span className="font-mono text-[11px] text-foreground">{value}</span>
+      <span className="font-mono text-[12px] text-muted-foreground">{label}</span>
+      <span className="font-mono text-[13px] text-foreground">{value}</span>
     </>
   );
 }

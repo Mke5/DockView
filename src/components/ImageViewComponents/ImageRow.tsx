@@ -10,13 +10,13 @@ export function InfoRow({
   return (
     <div className="flex items-start gap-3 py-1">
       <span
-        className="text-[10px] font-mono shrink-0"
+        className="text-[12px] font-mono shrink-0"
         style={{ color: 'var(--text-muted)', minWidth: 60 }}
       >
         {label}
       </span>
       <span
-        className={`text-[11px] ${mono ? 'font-mono' : ''}`}
+        className={`text-[13px] ${mono ? 'font-mono' : ''}`}
         style={{ color: 'var(--text-secondary)', wordBreak: 'break-all' }}
       >
         {value}

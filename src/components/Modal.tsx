@@ -19,9 +19,9 @@ export function ModalField({
   return (
     <div className="flex flex-col gap-1.5">
       <div className="flex items-center justify-between">
-        <Label className="text-[11px] font-medium">{label}</Label>
+        <Label className="text-[13px] font-medium">{label}</Label>
         {description && (
-          <span className="text-[9px] font-mono text-muted-foreground">
+          <span className="text-[11px] font-mono text-muted-foreground">
             {description}
           </span>
         )}
@@ -82,9 +82,9 @@ export function ModalToggleRow({
       onClick={() => onChange(!value)}
     >
       <div>
-        <div className="text-[12.5px] text-foreground">{label}</div>
+        <div className="text-[14.5px] text-foreground">{label}</div>
         {description && (
-          <div className="text-[10px] text-muted-foreground font-mono">
+          <div className="text-[12px] text-muted-foreground font-mono">
             {description}
           </div>
         )}

@@ -45,10 +45,53 @@
     --purple-dim: rgba(255, 255, 255, 0.06);
 
     /* Layout */
-    --sidebar-w: 210px;
-    --topbar-h: 38px;
-    --statusbar-h: 24px;
-    --handle-w: 4px;
+    --sidebar-w: 240px;
+    --topbar-h: 46px;
+    --statusbar-h: 30px;
+    --handle-w: 5px;
+  }
+
+  /* Darker theme — deeper blacks for OLED / low-light use */
+  :root[data-theme='darker'] {
+    color-scheme: dark;
+    --bg0: #060608;
+    --bg1: #0b0b0e;
+    --bg2: #111115;
+    --bg3: #19191f;
+    --bg4: #232329;
+    --bg5: #2f2f37;
+  }
+
+  /* Light theme */
+  :root[data-theme='light'] {
+    color-scheme: light;
+    --bg0: #f1f1f3;
+    --bg1: #ffffff;
+    --bg2: #fafafa;
+    --bg3: #f4f4f5;
+    --bg4: #e7e7ea;
+    --bg5: #d6d6db;
+
+    --border: rgba(0, 0, 0, 0.09);
+    --border-md: rgba(0, 0, 0, 0.15);
+    --border-hi: rgba(0, 0, 0, 0.24);
+
+    --text-0: #16161a;
+    --text-1: #4b4b55;
+    --text-2: #787884;
+
+    --blue: #1c1c22;
+    --blue-dim: rgba(0, 0, 0, 0.06);
+    --blue-glow: rgba(0, 0, 0, 0.12);
+
+    --green: #157347;
+    --green-dim: rgba(21, 115, 71, 0.12);
+    --red: #b42318;
+    --red-dim: rgba(180, 35, 24, 0.1);
+    --amber: #975a16;
+    --amber-dim: rgba(151, 90, 22, 0.12);
+    --purple: #6b3fa0;
+    --purple-dim: rgba(107, 63, 160, 0.12);
   }
 
   *,
@@ -68,19 +111,20 @@
     background: var(--bg0);
     color: var(--text-0);
     -webkit-font-smoothing: antialiased;
-    font-size: 13px;
+    font-size: 15px;
+    line-height: 1.5;
   }
 
   ::-webkit-scrollbar {
-    width: 3px;
-    height: 3px;
+    width: 8px;
+    height: 8px;
   }
   ::-webkit-scrollbar-track {
     background: transparent;
   }
   ::-webkit-scrollbar-thumb {
     background: var(--bg5);
-    border-radius: 2px;
+    border-radius: 5px;
   }
   ::-webkit-scrollbar-thumb:hover {
     background: var(--text-2);
@@ -160,10 +204,10 @@
   .nav-item {
     display: flex;
     align-items: center;
-    gap: 8px;
-    padding: 5px 8px;
-    border-radius: 5px;
-    font-size: 12.5px;
+    gap: 10px;
+    padding: 8px 10px;
+    border-radius: 6px;
+    font-size: 14.5px;
     font-weight: 400;
     color: var(--text-1);
     cursor: pointer;
@@ -189,8 +233,8 @@
     background: var(--blue);
   }
   .nav-dot {
-    width: 5px;
-    height: 5px;
+    width: 6px;
+    height: 6px;
     border-radius: 50%;
     background: transparent;
     flex-shrink: 0;
@@ -201,10 +245,10 @@
   .btn {
     display: inline-flex;
     align-items: center;
-    gap: 5px;
-    padding: 4px 10px;
-    border-radius: 4px;
-    font-size: 14px;
+    gap: 7px;
+    padding: 7px 14px;
+    border-radius: 6px;
+    font-size: 14.5px;
     font-weight: 500;
     border: 1px solid var(--border-md);
     background: var(--bg3);
@@ -216,7 +260,7 @@
     white-space: nowrap;
     flex-shrink: 0;
     line-height: 1;
-    height: 28px;
+    height: 34px;
   }
   .btn:hover {
     background: var(--bg4);
@@ -254,8 +298,8 @@
     background: transparent;
     border-color: transparent;
     color: var(--text-2);
-    padding: 4px 6px;
-    height: 26px;
+    padding: 6px 9px;
+    height: 32px;
   }
   .btn-ghost:hover {
     background: var(--bg3);
@@ -266,10 +310,10 @@
     display: inline-flex;
     align-items: center;
     justify-content: center;
-    width: 26px;
-    height: 26px;
+    width: 32px;
+    height: 32px;
     padding: 0;
-    border-radius: 4px;
+    border-radius: 6px;
     background: transparent;
     border: 1px solid transparent;
     color: var(--text-2);
@@ -283,15 +327,15 @@
 
   /* ─── Filter tabs ─────────────────────────────── */
   .filter-tab {
-    padding: 3px 10px;
-    border-radius: 4px;
-    font-size: 11.5px;
+    padding: 6px 12px;
+    border-radius: 6px;
+    font-size: 13px;
     font-family: 'IBM Plex Mono', monospace;
     color: var(--text-2);
     border: 1px solid transparent;
     background: transparent;
     transition: all 0.1s;
-    height: 24px;
+    height: 32px;
     display: inline-flex;
     align-items: center;
   }
@@ -308,12 +352,12 @@
   /* ─── Table ───────────────────────────────────── */
   .tbl-head th {
     font-family: 'IBM Plex Mono', monospace;
-    font-size: 10px;
-    font-weight: 500;
+    font-size: 11.5px;
+    font-weight: 600;
     text-transform: uppercase;
     letter-spacing: 0.07em;
     color: var(--text-2);
-    padding: 6px 12px;
+    padding: 10px 14px;
     text-align: left;
     background: var(--bg0);
     border-bottom: 1px solid var(--border);
@@ -346,8 +390,8 @@
     background: var(--blue-dim);
   }
   .tbl-row td {
-    padding: 7px 12px;
-    font-size: 12px;
+    padding: 11px 14px;
+    font-size: 13.5px;
     color: var(--text-1);
     vertical-align: middle;
   }
@@ -359,11 +403,11 @@
   .badge {
     display: inline-flex;
     align-items: center;
-    gap: 4px;
-    padding: 1px 7px;
-    border-radius: 3px;
+    gap: 5px;
+    padding: 2px 8px;
+    border-radius: 4px;
     font-family: 'IBM Plex Mono', monospace;
-    font-size: 10px;
+    font-size: 11.5px;
     font-weight: 500;
     text-transform: uppercase;
     letter-spacing: 0.04em;
@@ -427,8 +471,8 @@
   }
 
   .badge-dot {
-    width: 5px;
-    height: 5px;
+    width: 6px;
+    height: 6px;
     border-radius: 50%;
     background: currentColor;
   }
@@ -448,10 +492,10 @@
   /* Port tag */
   .port-tag {
     display: inline-flex;
-    padding: 1px 5px;
-    border-radius: 3px;
+    padding: 2px 7px;
+    border-radius: 4px;
     font-family: 'IBM Plex Mono', monospace;
-    font-size: 10px;
+    font-size: 11.5px;
     background: var(--purple-dim);
     color: var(--purple);
     border: 1px solid rgba(167, 139, 250, 0.15);
@@ -461,18 +505,18 @@
   .section-header {
     display: flex;
     align-items: center;
-    gap: 10px;
-    padding: 14px 16px 10px;
+    gap: 12px;
+    padding: 16px 18px 12px;
     flex-shrink: 0;
   }
   .section-title {
-    font-size: 13px;
+    font-size: 15px;
     font-weight: 600;
     color: var(--text-0);
   }
   .section-sub {
     font-family: 'IBM Plex Mono', monospace;
-    font-size: 10.5px;
+    font-size: 12px;
     color: var(--text-2);
     margin-top: 1px;
   }
@@ -481,15 +525,15 @@
   .toolbar {
     display: flex;
     align-items: center;
-    gap: 6px;
-    padding: 6px 16px;
+    gap: 8px;
+    padding: 8px 18px;
     border-bottom: 1px solid var(--border);
     flex-shrink: 0;
-    min-height: 42px;
+    min-height: 52px;
   }
   .toolbar-sep {
     width: 1px;
-    height: 18px;
+    height: 22px;
     background: var(--border-md);
     flex-shrink: 0;
   }
@@ -507,25 +551,25 @@
     display: flex;
     align-items: center;
     justify-content: space-between;
-    padding: 10px 14px;
+    padding: 12px 16px;
     border-bottom: 1px solid var(--border);
     flex-shrink: 0;
   }
   .detail-kv {
     display: grid;
     grid-template-columns: auto 1fr;
-    gap: 2px 12px;
-    font-size: 11.5px;
+    gap: 4px 14px;
+    font-size: 13px;
   }
   .detail-k {
     font-family: 'IBM Plex Mono', monospace;
-    font-size: 10.5px;
+    font-size: 12px;
     color: var(--text-2);
     white-space: nowrap;
   }
   .detail-v {
     font-family: 'IBM Plex Mono', monospace;
-    font-size: 11px;
+    font-size: 12.5px;
     color: var(--text-1);
     word-break: break-all;
   }
@@ -555,17 +599,17 @@
     display: flex;
     align-items: center;
     justify-content: space-between;
-    padding: 14px 18px;
+    padding: 16px 20px;
     border-bottom: 1px solid var(--border);
     flex-shrink: 0;
   }
   .modal-title {
-    font-size: 13.5px;
+    font-size: 16px;
     font-weight: 600;
     color: var(--text-0);
   }
   .modal-body {
-    padding: 18px;
+    padding: 20px;
     overflow-y: auto;
     flex: 1;
   }
@@ -573,35 +617,35 @@
     display: flex;
     align-items: center;
     justify-content: flex-end;
-    gap: 8px;
-    padding: 12px 18px;
+    gap: 10px;
+    padding: 14px 20px;
     border-top: 1px solid var(--border);
     flex-shrink: 0;
   }
 
   /* ─── Form fields ─────────────────────────────── */
   .field-label {
-    font-size: 11.5px;
+    font-size: 13.5px;
     font-weight: 500;
     color: var(--text-1);
-    margin-bottom: 5px;
+    margin-bottom: 6px;
     display: block;
   }
   .field-hint {
     font-family: 'IBM Plex Mono', monospace;
-    font-size: 10px;
+    font-size: 12px;
     color: var(--text-2);
-    margin-top: 2px;
+    margin-top: 3px;
   }
   .input {
     width: 100%;
-    height: 32px;
-    padding: 0 10px;
-    border-radius: 4px;
+    height: 38px;
+    padding: 0 12px;
+    border-radius: 6px;
     border: 1px solid var(--border-md);
     background: var(--bg3);
     color: var(--text-0);
-    font-size: 12.5px;
+    font-size: 14px;
     outline: none;
     transition:
       border-color 0.15s,
@@ -616,17 +660,17 @@
   }
   .input.mono {
     font-family: 'IBM Plex Mono', monospace;
-    font-size: 11.5px;
+    font-size: 13px;
   }
 
   .textarea {
     width: 100%;
-    padding: 8px 10px;
-    border-radius: 4px;
+    padding: 10px 12px;
+    border-radius: 6px;
     border: 1px solid var(--border-md);
     background: var(--bg3);
     color: var(--text-0);
-    font-size: 12px;
+    font-size: 13.5px;
     font-family: 'IBM Plex Mono', monospace;
     outline: none;
     resize: vertical;
@@ -639,15 +683,15 @@
 
   .select {
     width: 100%;
-    height: 32px;
-    padding: 0 26px 0 10px;
-    border-radius: 4px;
+    height: 38px;
+    padding: 0 30px 0 12px;
+    border-radius: 6px;
     border: 1px solid var(--border-md);
     background: var(--bg3)
       url("data:image/svg+xml;charset=utf-8,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='6' viewBox='0 0 10 6'%3E%3Cpath fill='%23a8a8b3' d='M0 0l5 6 5-6z'/%3E%3C/svg%3E")
       no-repeat right 10px center;
     color: var(--text-0);
-    font-size: 12.5px;
+    font-size: 14px;
     outline: none;
     cursor: pointer;
     appearance: none;
@@ -666,8 +710,8 @@
     display: flex;
     align-items: center;
     justify-content: space-between;
-    padding: 8px 12px;
-    border-radius: 5px;
+    padding: 11px 14px;
+    border-radius: 6px;
     border: 1px solid var(--border);
     background: var(--bg2);
     cursor: pointer;
@@ -677,9 +721,9 @@
     border-color: var(--border-md);
   }
   .toggle {
-    width: 34px;
-    height: 18px;
-    border-radius: 9px;
+    width: 40px;
+    height: 22px;
+    border-radius: 11px;
     background: var(--bg4);
     position: relative;
     transition: background 0.2s;
@@ -693,20 +737,20 @@
     position: absolute;
     top: 2px;
     left: 2px;
-    width: 14px;
-    height: 14px;
-    border-radius: 7px;
+    width: 18px;
+    height: 18px;
+    border-radius: 9px;
     background: #fff;
     transition: left 0.2s;
   }
   .toggle.on::after {
-    left: 18px;
+    left: 20px;
   }
 
   /* ─── Progress bar ───────────────────────────── */
   .progress-track {
-    height: 4px;
-    border-radius: 2px;
+    height: 6px;
+    border-radius: 3px;
     background: var(--bg4);
     overflow: hidden;
   }
@@ -731,12 +775,12 @@
     flex-direction: column;
     align-items: center;
     justify-content: center;
-    gap: 10px;
+    gap: 12px;
     height: 100%;
     padding: 40px;
     color: var(--text-2);
     font-family: 'IBM Plex Mono', monospace;
-    font-size: 11.5px;
+    font-size: 13.5px;
     text-align: center;
   }
 
@@ -748,22 +792,22 @@
     overflow: hidden;
   }
   .card-head {
-    padding: 12px 16px;
+    padding: 14px 18px;
     border-bottom: 1px solid var(--border);
-    font-size: 12px;
+    font-size: 14px;
     font-weight: 600;
     color: var(--text-0);
   }
   .card-body {
-    padding: 14px 16px;
+    padding: 16px 18px;
   }
 
   /* ─── Dropdown ────────────────────────────────── */
   .dropdown {
     position: absolute;
     z-index: 50;
-    top: calc(100% + 4px);
-    min-width: 180px;
+    top: calc(100% + 6px);
+    min-width: 200px;
     background: var(--bg3);
     border: 1px solid var(--border-hi);
     border-radius: 6px;
@@ -777,10 +821,10 @@
   .dropdown-item {
     display: flex;
     align-items: center;
-    gap: 8px;
-    padding: 6px 10px;
-    border-radius: 4px;
-    font-size: 12px;
+    gap: 10px;
+    padding: 8px 12px;
+    border-radius: 6px;
+    font-size: 14px;
     color: var(--text-1);
     cursor: pointer;
     transition: background 0.08s;
@@ -797,9 +841,9 @@
     color: var(--blue);
   }
   .dropdown-header {
-    padding: 4px 10px 3px;
+    padding: 6px 12px 4px;
     font-family: 'IBM Plex Mono', monospace;
-    font-size: 9.5px;
+    font-size: 11.5px;
     text-transform: uppercase;
     letter-spacing: 0.08em;
     color: var(--text-2);
@@ -809,10 +853,10 @@
   .tag {
     display: inline-flex;
     align-items: center;
-    padding: 1px 6px;
-    border-radius: 3px;
+    padding: 2px 8px;
+    border-radius: 4px;
     font-family: 'IBM Plex Mono', monospace;
-    font-size: 10px;
+    font-size: 11.5px;
     background: var(--bg4);
     color: var(--text-1);
     border: 1px solid var(--border);
@@ -821,13 +865,13 @@
   /* ─── Compose YAML editor ────────────────────── */
   .yaml-editor {
     font-family: 'IBM Plex Mono', monospace;
-    font-size: 11.5px;
+    font-size: 13px;
     line-height: 1.6;
     background: var(--bg0);
     color: #d4d4d4;
     border: 1px solid var(--border-md);
-    border-radius: 4px;
-    padding: 12px;
+    border-radius: 6px;
+    padding: 14px;
     resize: none;
     outline: none;
     width: 100%;

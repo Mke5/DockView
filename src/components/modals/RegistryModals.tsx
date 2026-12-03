@@ -31,20 +31,20 @@ export function AddRegistryModal({
               {
                 id: 'dockerhub',
                 label: 'Docker Hub',
-                icon: <Cloud size={14} />,
+                icon: <Cloud size={16} />,
               },
-              { id: 'ghcr', label: 'GitHub CR', icon: <Box size={14} /> },
-              { id: 'ecr', label: 'AWS ECR', icon: <Layers size={14} /> },
+              { id: 'ghcr', label: 'GitHub CR', icon: <Box size={16} /> },
+              { id: 'ecr', label: 'AWS ECR', icon: <Layers size={16} /> },
               {
                 id: 'custom',
                 label: 'Self-Hosted',
-                icon: <Terminal size={14} />,
+                icon: <Terminal size={16} />,
               },
             ].map((t) => (
               <Button
                 key={t.id}
                 variant={type === t.id ? 'default' : 'outline'}
-                className="flex items-center gap-2 text-[11px]"
+                className="flex items-center gap-2 text-[13px]"
                 onClick={() => setType(t.id as RegistryType)}
               >
                 {t.icon}
@@ -81,14 +81,14 @@ export function AddRegistryModal({
         <div className="pt-4 flex gap-3">
           <Button
             variant="secondary"
-            className="flex-1 h-11 text-[10px] font-black uppercase tracking-widest"
+            className="flex-1 h-11 text-[12px] font-black uppercase tracking-widest"
             onClick={onClose}
           >
             Cancel
           </Button>
           <Button
             variant="default"
-            className="flex-1 h-11 text-[10px] font-black uppercase tracking-widest"
+            className="flex-1 h-11 text-[12px] font-black uppercase tracking-widest"
             onClick={() => {
               onAdd({ name, namespace, type });
               onClose();
@@ -131,10 +131,10 @@ export function PushImageModal({
                 onClick={() => setSelectedAcc(acc.id)}
               >
                 <div className="flex items-center gap-3">
-                  <Cloud size={16} />
-                  <span className="text-[12px] font-bold">{acc.name}</span>
+                  <Cloud size={18} />
+                  <span className="text-[14px] font-bold">{acc.name}</span>
                 </div>
-                {selectedAcc === acc.id && <CheckCircle2 size={14} />}
+                {selectedAcc === acc.id && <CheckCircle2 size={16} />}
               </Button>
             ))}
           </div>
@@ -153,8 +153,8 @@ export function PushImageModal({
         </ModalField>
 
         <div className="p-4 rounded-xl bg-muted border border-border flex gap-3">
-          <Shield size={16} className="text-foreground shrink-0" />
-          <p className="text-[10px] text-muted-foreground leading-relaxed">
+          <Shield size={18} className="text-foreground shrink-0" />
+          <p className="text-[12px] text-muted-foreground leading-relaxed">
             Ensure you have the required permissions to push to this namespace.
             Deployment tags will be requested in the next step.
           </p>
@@ -163,14 +163,14 @@ export function PushImageModal({
         <div className="pt-4 flex gap-3">
           <Button
             variant="secondary"
-            className="flex-1 h-11 text-[10px] font-black uppercase tracking-widest"
+            className="flex-1 h-11 text-[12px] font-black uppercase tracking-widest"
             onClick={onClose}
           >
             Cancel
           </Button>
           <Button
             variant="default"
-            className="flex-1 h-11 text-[10px] font-black uppercase tracking-widest"
+            className="flex-1 h-11 text-[12px] font-black uppercase tracking-widest"
             onClick={() => {
               onPushed(selectedAcc, { name: imageName });
               onClose();
@@ -203,13 +203,13 @@ export function PullImageModal({
       <div className="space-y-6">
         <div className="flex items-center gap-4 p-4 rounded-2xl bg-muted border border-border">
           <div className="w-12 h-12 rounded-xl bg-muted flex items-center justify-center text-muted-foreground border border-border shadow-sm rotate-2">
-            <Box size={24} />
+            <Box size={26} />
           </div>
           <div>
-            <h3 className="text-[14px] font-black text-foreground uppercase tracking-tight leading-none">
+            <h3 className="text-[16px] font-black text-foreground uppercase tracking-tight leading-none">
               {repo.name}
             </h3>
-            <span className="text-[10px] font-mono text-muted-foreground mt-2 inline-block leading-none">
+            <span className="text-[12px] font-mono text-muted-foreground mt-2 inline-block leading-none">
               {account.namespace}
             </span>
           </div>
@@ -227,8 +227,8 @@ export function PullImageModal({
                 className="w-full justify-between px-4 py-3"
                 onClick={() => setSelectedTag(tag.name)}
               >
-                <span className="font-mono text-[12px] font-bold">{tag.name}</span>
-                <span className="font-mono text-[10px] text-muted-foreground">{tag.size}</span>
+                <span className="font-mono text-[14px] font-bold">{tag.name}</span>
+                <span className="font-mono text-[12px] text-muted-foreground">{tag.size}</span>
               </Button>
             ))}
           </div>
@@ -237,14 +237,14 @@ export function PullImageModal({
         <div className="pt-4 flex gap-3">
           <Button
             variant="secondary"
-            className="flex-1 h-11 text-[10px] font-black uppercase tracking-widest"
+            className="flex-1 h-11 text-[12px] font-black uppercase tracking-widest"
             onClick={onClose}
           >
             Cancel
           </Button>
           <Button
             variant="default"
-            className="flex-1 h-11 text-[10px] font-black uppercase tracking-widest"
+            className="flex-1 h-11 text-[12px] font-black uppercase tracking-widest"
             onClick={onClose}
           >
             Pull Local
@@ -271,12 +271,12 @@ export function CreateRepoModal({
     <Modal title="Initialize Repository" onClose={onClose}>
       <div className="space-y-6">
         <div className="p-4 rounded-xl bg-muted border border-border flex gap-3">
-          <Cloud size={16} className="text-foreground shrink-0" />
+          <Cloud size={18} className="text-foreground shrink-0" />
           <div className="space-y-1">
-            <p className="text-[10px] font-black text-foreground uppercase tracking-widest">
+            <p className="text-[12px] font-black text-foreground uppercase tracking-widest">
               Scoped to
             </p>
-            <p className="text-[12px] font-bold text-foreground leading-none">
+            <p className="text-[14px] font-bold text-foreground leading-none">
               {account.name} / {account.namespace}
             </p>
           </div>
@@ -305,14 +305,14 @@ export function CreateRepoModal({
               className="flex-1 gap-2"
               onClick={() => setIsPrivate(true)}
             >
-              <Shield size={14} /> Private
+              <Shield size={16} /> Private
             </Button>
             <Button
               variant={!isPrivate ? 'default' : 'outline'}
               className="flex-1 gap-2"
               onClick={() => setIsPrivate(false)}
             >
-              <Globe size={14} /> Public
+              <Globe size={16} /> Public
             </Button>
           </div>
         </ModalField>
@@ -320,14 +320,14 @@ export function CreateRepoModal({
         <div className="pt-4 flex gap-3">
           <Button
             variant="secondary"
-            className="flex-1 h-11 text-[10px] font-black uppercase tracking-widest"
+            className="flex-1 h-11 text-[12px] font-black uppercase tracking-widest"
             onClick={onClose}
           >
             Cancel
           </Button>
           <Button
             variant="default"
-            className="flex-1 h-11 text-[10px] font-black uppercase tracking-widest"
+            className="flex-1 h-11 text-[12px] font-black uppercase tracking-widest"
             disabled={!name}
             onClick={() => onCreated({ name, isPrivate })}
           >

@@ -63,7 +63,7 @@ export function VolumeRow({
               {v.name}
             </div>
             <div
-              className="text-[10px] font-mono"
+              className="text-[12px] font-mono"
               style={{ color: 'var(--text-muted)' }}
             >
               {v.scope} · {v.driver}
@@ -75,7 +75,7 @@ export function VolumeRow({
       {/* Driver */}
       <Cell style={{ background: rowBg, borderColor: rowBorder, width: '9%' }}>
         <span
-          className="inline-block px-2 py-0.5 rounded text-[10px] font-mono font-medium"
+          className="inline-block px-2 py-0.5 rounded text-[12px] font-mono font-medium"
           style={{
             background: 'var(--bg3)',
             border: '1px solid var(--border-lit)',
@@ -89,7 +89,7 @@ export function VolumeRow({
       {/* Mount point */}
       <Cell style={{ background: rowBg, borderColor: rowBorder, width: '30%' }}>
         <span
-          className="text-[10px] font-mono"
+          className="text-[12px] font-mono"
           style={{ color: 'var(--text-muted)' }}
           title={v.mountpoint}
         >
@@ -113,7 +113,7 @@ export function VolumeRow({
             />
           </div>
           <span
-            className="text-[11px] font-mono whitespace-nowrap"
+            className="text-[13px] font-mono whitespace-nowrap"
             style={{ color: 'var(--text-secondary)' }}
           >
             {v.size}
@@ -124,7 +124,7 @@ export function VolumeRow({
       {/* Created */}
       <Cell style={{ background: rowBg, borderColor: rowBorder, width: '10%' }}>
         <span
-          className="text-[10px] font-mono whitespace-nowrap"
+          className="text-[12px] font-mono whitespace-nowrap"
           style={{ color: 'var(--text-muted)' }}
         >
           {v.created}
@@ -135,7 +135,7 @@ export function VolumeRow({
       <Cell style={{ background: rowBg, borderColor: rowBorder, width: '1%' }}>
         {v.inUse ? (
           <span
-            className="inline-flex items-center gap-1 px-2 py-0.5 rounded text-[10px] font-mono font-semibold uppercase"
+            className="inline-flex items-center gap-1 px-2 py-0.5 rounded text-[12px] font-mono font-semibold uppercase"
             style={{ background: 'var(--green-dim)', color: 'var(--green)' }}
           >
             <span
@@ -146,7 +146,7 @@ export function VolumeRow({
           </span>
         ) : (
           <span
-            className="inline-flex items-center gap-1 px-2 py-0.5 rounded text-[10px] font-mono font-semibold uppercase"
+            className="inline-flex items-center gap-1 px-2 py-0.5 rounded text-[12px] font-mono font-semibold uppercase"
             style={{ background: 'var(--bg4)', color: 'var(--text-muted)' }}
           >
             <span

@@ -97,7 +97,7 @@ export function CreateVolumeModal({
           />
           {error && (
             <p
-              className="text-[10px] font-mono mt-1"
+              className="text-[12px] font-mono mt-1"
               style={{ color: 'var(--red)' }}
             >
               {error}
@@ -112,7 +112,7 @@ export function CreateVolumeModal({
                 key={d}
                 size="sm"
                 variant={driver === d ? 'default' : 'outline'}
-                className="font-mono text-[10px]"
+                className="font-mono text-[12px]"
                 onClick={() => setDriver(d)}
               >
                 {d}
@@ -147,7 +147,7 @@ export function CreateVolumeModal({
               style={{ flex: 1 }}
             />
             <span
-              className="self-center text-[10px] font-mono"
+              className="self-center text-[12px] font-mono"
               style={{ color: 'var(--text-muted)' }}
             >
               =
@@ -159,7 +159,7 @@ export function CreateVolumeModal({
               mono
               style={{ flex: 1 }}
             />
-            <Button size="sm" variant="outline" className="shrink-0 font-mono text-[10px]" onClick={addLabel}>
+            <Button size="sm" variant="outline" className="shrink-0 font-mono text-[12px]" onClick={addLabel}>
               ＋ Add
             </Button>
           </div>
@@ -175,7 +175,7 @@ export function CreateVolumeModal({
                   }}
                 >
                   <span
-                    className="text-[10px] font-mono"
+                    className="text-[12px] font-mono"
                     style={{ color: 'var(--text-secondary)' }}
                   >
                     <span style={{ color: 'var(--accent)' }}>{k}</span> = {v}
@@ -198,13 +198,13 @@ export function CreateVolumeModal({
           }}
         >
           <p
-            className="text-[9px] font-mono uppercase tracking-wider mb-1.5"
+            className="text-[11px] font-mono uppercase tracking-wider mb-1.5"
             style={{ color: 'var(--text-muted)' }}
           >
             Command preview
           </p>
           <p
-            className="text-[10px] font-mono leading-relaxed break-all"
+            className="text-[12px] font-mono leading-relaxed break-all"
             style={{ color: 'var(--text-secondary)' }}
           >
             <span style={{ color: 'var(--accent)' }}>$ </span>
@@ -339,7 +339,7 @@ export function BrowseModal({
       <div className="flex flex-col gap-3">
         {/* Path breadcrumb */}
         <div
-          className="flex items-center gap-1 px-3 py-2 rounded font-mono text-[10px] overflow-x-auto"
+          className="flex items-center gap-1 px-3 py-2 rounded font-mono text-[12px] overflow-x-auto"
           style={{
             background: 'var(--bg0)',
             border: '1px solid var(--border)',
@@ -392,13 +392,13 @@ export function BrowseModal({
               }}
             >
               <span className="text-sm">↩</span>
-              <span className="text-[11px] font-mono">..</span>
+              <span className="text-[13px] font-mono">..</span>
             </div>
           )}
 
           {currentNodes.length === 0 && (
             <p
-              className="text-center py-8 text-[11px] font-mono"
+              className="text-center py-8 text-[13px] font-mono"
               style={{ color: 'var(--text-muted)' }}
             >
               Empty directory
@@ -438,19 +438,19 @@ export function BrowseModal({
               </span>
 
               {/* Name */}
-              <span className="flex-1 text-[11px] font-mono truncate">
+              <span className="flex-1 text-[13px] font-mono truncate">
                 {node.name}
               </span>
 
               {/* Meta */}
               <span
-                className="text-[10px] font-mono shrink-0"
+                className="text-[12px] font-mono shrink-0"
                 style={{ color: 'var(--text-muted)' }}
               >
                 {node.size}
               </span>
               <span
-                className="text-[10px] font-mono shrink-0 w-24 text-right"
+                className="text-[12px] font-mono shrink-0 w-24 text-right"
                 style={{ color: 'var(--text-muted)' }}
               >
                 {node.modified}
@@ -458,7 +458,7 @@ export function BrowseModal({
 
               {/* Type badge */}
               <span
-                className="text-[9px] font-mono px-1.5 py-px rounded shrink-0"
+                className="text-[11px] font-mono px-1.5 py-px rounded shrink-0"
                 style={{
                   background:
                     node.type === 'dir' ? 'var(--accent-dim)' : 'var(--bg4)',
@@ -478,13 +478,13 @@ export function BrowseModal({
           style={{ borderTop: '1px solid var(--border)' }}
         >
           <span
-            className="text-[10px] font-mono"
+            className="text-[12px] font-mono"
             style={{ color: 'var(--text-muted)' }}
           >
             {currentNodes.length} items · {currentPath}
           </span>
           <span
-            className="text-[10px] font-mono"
+            className="text-[12px] font-mono"
             style={{ color: 'var(--text-muted)' }}
           >
             {volume.size} total
@@ -518,12 +518,12 @@ function SummaryItem({
   return (
     <div className="flex items-center gap-1.5 shrink-0">
       <span
-        className="text-[10px] font-mono"
+        className="text-[12px] font-mono"
         style={{ color: 'var(--text-muted)' }}
       >
         {label}
       </span>
-      <span className="text-[11px] font-semibold font-mono" style={{ color }}>
+      <span className="text-[13px] font-semibold font-mono" style={{ color }}>
         {value}
       </span>
     </div>
@@ -600,7 +600,7 @@ export function VolumeIcon({
       className={`${dim} rounded-lg flex items-center justify-center text-base shrink-0`}
       style={{ background: bg, color: inUse ? 'var(--accent)' : color }}
     >
-      <Database size={16} />
+      <Database size={18} />
     </div>
   );
 }
@@ -615,7 +615,7 @@ export function Section({
   return (
     <div>
       <p
-        className="text-[9px] font-semibold uppercase tracking-widest font-mono mb-2"
+        className="text-[11px] font-semibold uppercase tracking-widest font-mono mb-2"
         style={{ color: 'var(--text-muted)' }}
       >
         {title}

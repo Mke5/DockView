@@ -38,7 +38,7 @@ export class ErrorBoundary extends React.Component<Props, State> {
             </h3>
             <pre
               style={{
-                fontSize: 13,
+                fontSize: 15,
                 whiteSpace: 'pre-wrap',
                 maxHeight: 300,
                 overflow: 'auto',

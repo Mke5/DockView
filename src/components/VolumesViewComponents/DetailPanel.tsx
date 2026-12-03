@@ -41,7 +41,7 @@ export function DetailPanel({
               {v.name}
             </div>
             <div
-              className="text-[10px] font-mono"
+              className="text-[12px] font-mono"
               style={{ color: 'var(--text-muted)' }}
             >
               {v.driver} · {v.scope}
@@ -80,7 +80,7 @@ export function DetailPanel({
 
         {v.inUse && (
           <div
-            className="flex items-start gap-2 px-3 py-2.5 rounded text-[11px] font-mono"
+            className="flex items-start gap-2 px-3 py-2.5 rounded text-[13px] font-mono"
             style={{
               background: 'rgba(255,171,64,0.08)',
               border: '1px solid rgba(255,171,64,0.2)',
@@ -108,7 +108,7 @@ export function DetailPanel({
                 {v.size}
               </span>
               <span
-                className="text-[10px] font-mono"
+                className="text-[12px] font-mono"
                 style={{ color: 'var(--text-muted)' }}
               >
                 of 1.5 GB ref.
@@ -134,7 +134,7 @@ export function DetailPanel({
 
         <Section title="Mount point">
           <div
-            className="text-[10px] font-mono break-all leading-relaxed p-2.5 rounded"
+            className="text-[12px] font-mono break-all leading-relaxed p-2.5 rounded"
             style={{
               background: 'var(--bg2)',
               color: 'var(--text-muted)',
@@ -151,7 +151,7 @@ export function DetailPanel({
               {v.containers.map((name) => (
                 <div
                   key={name}
-                  className="flex items-center gap-2 px-2.5 py-1.5 rounded text-[11px] font-mono cursor-pointer transition-all"
+                  className="flex items-center gap-2 px-2.5 py-1.5 rounded text-[13px] font-mono cursor-pointer transition-all"
                   style={{
                     background: 'var(--bg2)',
                     border: '1px solid var(--border)',
@@ -173,7 +173,7 @@ export function DetailPanel({
             </div>
           ) : (
             <p
-              className="text-[11px] font-mono"
+              className="text-[13px] font-mono"
               style={{ color: 'var(--text-muted)' }}
             >
               No containers mounted
@@ -194,13 +194,13 @@ export function DetailPanel({
                   }}
                 >
                   <span
-                    className="text-[9px] font-mono"
+                    className="text-[11px] font-mono"
                     style={{ color: 'var(--text-muted)' }}
                   >
                     {k}
                   </span>
                   <span
-                    className="text-[10px] font-mono"
+                    className="text-[12px] font-mono"
                     style={{ color: 'var(--text-secondary)' }}
                   >
                     {val}
