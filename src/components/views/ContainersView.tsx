@@ -30,6 +30,7 @@ import {
   ContainerStatus,
   useAppStore,
   useContainerStore,
+  useNotificationStore,
   useSettingsStore,
 } from '../../store';
 import {
@@ -54,8 +55,8 @@ import {
   removeContainer,
   runContainer,
   pullImageStream,
-  listContainers,
 } from '../../backend/docker';
+import { refreshContainers } from '../../backend/bridge';
 import { isTauri } from '../../backend/utils';
 import { useStatsHistory } from '../../hooks/useStatsHistory';
 import StatsCharts from '../shared/StatsCharts';
@@ -180,15 +181,18 @@ export default function ContainersView() {
     if (!isTauri()) return;
     setRefreshing(true);
     try {
-      await listContainers(true);
+      await refreshContainers();
     } finally {
       setRefreshing(false);
     }
   }
 
   async function handleToggle(c: Container) {
+    const notify = useNotificationStore.getState().add;
     if (!isTauri()) {
-      updateContainerStatus(c.id, c.status === 'running' ? 'stopped' : 'running');
+      const next = c.status === 'running' ? 'stopped' : 'running';
+      updateContainerStatus(c.id, next);
+      notify(next === 'running' ? 'success' : 'info', `${next === 'running' ? 'Started' : 'Stopped'} container "${c.name}"`, { view: 'containers' });
       return;
     }
     setActionLoading((p) => ({ ...p, [c.id]: 'toggle' }));
@@ -204,7 +208,7 @@ export default function ContainersView() {
         updateContainerStatus(c.id, 'running');
       }
     } catch (e) {
-      console.error(e);
+      notify('error', `Could not update container "${c.name}": ${e instanceof Error ? e.message : String(e)}`, { view: 'containers' });
     } finally {
       setActionLoading((p) => {
         const n = { ...p };
@@ -216,6 +220,7 @@ export default function ContainersView() {
 
   async function handlePause(c: Container) {
     if (!isTauri()) return;
+    const notify = useNotificationStore.getState().add;
     setActionLoading((p) => ({ ...p, [c.id]: 'pause' }));
     try {
       if (c.status === 'paused') {
@@ -225,6 +230,8 @@ export default function ContainersView() {
         await pauseContainer(c.id);
         updateContainerStatus(c.id, 'paused');
       }
+    } catch (e) {
+      notify('error', `Could not pause/unpause "${c.name}": ${e instanceof Error ? e.message : String(e)}`, { view: 'containers' });
     } finally {
       setActionLoading((p) => {
         const n = { ...p };
@@ -241,7 +248,7 @@ export default function ContainersView() {
         await killContainer(c.id);
         updateContainerStatus(c.id, 'stopped');
       } catch (e) {
-        console.error(e);
+        useNotificationStore.getState().add('error', `Could not kill "${c.name}": ${e instanceof Error ? e.message : String(e)}`, { view: 'containers' });
       }
     }
   }
@@ -252,11 +259,13 @@ export default function ContainersView() {
       try {
         await removeContainer(c.id, true);
       } catch (e) {
-        console.error(e);
+        useNotificationStore.getState().add('error', `Could not remove "${c.name}": ${e instanceof Error ? e.message : String(e)}`, { view: 'containers' });
+        return;
       }
     }
     removeFromStore(c.id);
     if (selectedId === c.id) selectContainer(null);
+    useNotificationStore.getState().add('info', `Removed container "${c.name}"`, { view: 'containers' });
   }
 
   const filtered = containers.filter((c) => {
@@ -288,13 +297,13 @@ export default function ContainersView() {
 
       <div className="flex items-center gap-2 border-b border-border px-4 py-2">
         <Button size="sm" onClick={() => setShowRunModal(true)}>
-          <Plus className="mr-1 h-3.5 w-3.5" /> Run
+          <Plus className="mr-1 h-4 w-4" /> Run
         </Button>
         <Button size="sm" variant="outline" onClick={() => setShowPullModal(true)}>
-          <DownloadCloud className="mr-1 h-3.5 w-3.5" /> Pull image
+          <DownloadCloud className="mr-1 h-4 w-4" /> Pull image
         </Button>
         <Button size="sm" variant="outline" onClick={() => void handleRefresh()} disabled={refreshing}>
-          <RefreshCw className={`mr-1 h-3.5 w-3.5 ${refreshing ? 'animate-spin' : ''}`} /> Refresh
+          <RefreshCw className={`mr-1 h-4 w-4 ${refreshing ? 'animate-spin' : ''}`} /> Refresh
         </Button>
         <div className="mx-1 h-4 w-px bg-border" />
         {FILTERS.map((f) => (
@@ -313,11 +322,11 @@ export default function ContainersView() {
               }}
               className={groupKey !== 'none' ? 'border-foreground/30 bg-muted text-foreground' : ''}
             >
-              <Grid className="mr-1 h-3.5 w-3.5" /> Group
+              <Grid className="mr-1 h-4 w-4" /> Group
             </Button>
             {showGroupMenu && (
               <div className="absolute right-0 top-full z-50 mt-1 min-w-[160px] rounded-md border border-border bg-popover p-1 shadow-md">
-                <div className="px-2 py-1 text-[9.5px] font-semibold uppercase tracking-wider text-muted-foreground">Group by</div>
+                <div className="px-2 py-1 text-[11.5px] font-semibold uppercase tracking-wider text-muted-foreground">Group by</div>
                 {GROUPS.map((g) => (
                   <button
                     key={g.key}
@@ -343,11 +352,11 @@ export default function ContainersView() {
               }}
               className={sortKey !== 'name' ? 'border-foreground/30 bg-muted text-foreground' : ''}
             >
-              {sortDir === 'asc' ? <ArrowUp className="mr-1 h-3.5 w-3.5" /> : <ArrowDown className="mr-1 h-3.5 w-3.5" />} Sort
+              {sortDir === 'asc' ? <ArrowUp className="mr-1 h-4 w-4" /> : <ArrowDown className="mr-1 h-4 w-4" />} Sort
             </Button>
             {showSortMenu && (
               <div className="absolute right-0 top-full z-50 mt-1 min-w-[160px] rounded-md border border-border bg-popover p-1 shadow-md">
-                <div className="px-2 py-1 text-[9.5px] font-semibold uppercase tracking-wider text-muted-foreground">Sort by</div>
+                <div className="px-2 py-1 text-[11.5px] font-semibold uppercase tracking-wider text-muted-foreground">Sort by</div>
                 {SORTS.map((s) => (
                   <button
                     key={s.key}
@@ -355,7 +364,7 @@ export default function ContainersView() {
                     className={`flex w-full items-center justify-between rounded-sm px-2 py-1.5 text-sm ${sortKey === s.key ? 'bg-muted text-foreground' : 'text-muted-foreground'}`}
                   >
                     <span>{s.label}</span>
-                    {sortKey === s.key && (sortDir === 'asc' ? <ArrowUp className="h-3 w-3" /> : <ArrowDown className="h-3 w-3" />)}
+                    {sortKey === s.key && (sortDir === 'asc' ? <ArrowUp className="h-4 w-4" /> : <ArrowDown className="h-4 w-4" />)}
                   </button>
                 ))}
               </div>
@@ -373,7 +382,7 @@ export default function ContainersView() {
                   <TableHead key={i} style={{ width: col.w }} className={col.key ? 'cursor-pointer select-none' : ''} onClick={() => col.key && setSort(col.key)}>
                     <div className="flex items-center gap-1">
                       {col.label}
-                      {col.key && sortKey === col.key && (sortDir === 'asc' ? <ArrowUp className="h-2.5 w-2.5" /> : <ArrowDown className="h-2.5 w-2.5" />)}
+                      {col.key && sortKey === col.key && (sortDir === 'asc' ? <ArrowUp className="h-3.5 w-3.5" /> : <ArrowDown className="h-3.5 w-3.5" />)}
                     </div>
                   </TableHead>
                 ))}
@@ -386,8 +395,8 @@ export default function ContainersView() {
                     <TableRow>
                       <TableCell colSpan={COLS.length} className="bg-muted/40 py-2">
                         <div className="flex items-center gap-2">
-                          <span className="font-mono text-[9.5px] font-semibold uppercase tracking-wider text-muted-foreground">{group.label}</span>
-                          <Badge variant="secondary" className="font-mono text-[9.5px]">{group.items.length}</Badge>
+                          <span className="font-mono text-[11.5px] font-semibold uppercase tracking-wider text-muted-foreground">{group.label}</span>
+                          <Badge variant="secondary" className="font-mono text-[11.5px]">{group.items.length}</Badge>
                           <div className="h-px flex-1 bg-border" />
                         </div>
                       </TableCell>
@@ -406,11 +415,11 @@ export default function ContainersView() {
                                 background: c.status === 'running' ? 'var(--green-dim)' : c.status === 'paused' ? 'var(--amber-dim)' : 'var(--muted)',
                               }}
                             >
-                              {c.status === 'running' ? <Play className="h-3 w-3 text-foreground" /> : c.status === 'paused' ? <Pause className="h-3 w-3 text-foreground" /> : <Square className="h-3 w-3 text-muted-foreground" />}
+                              {c.status === 'running' ? <Play className="h-4 w-4 text-foreground" /> : c.status === 'paused' ? <Pause className="h-4 w-4 text-foreground" /> : <Square className="h-4 w-4 text-muted-foreground" />}
                             </div>
                             <div>
-                              <div className="font-mono text-[12px] font-medium text-foreground">{c.name}</div>
-                              <div className="font-mono text-[10px] text-muted-foreground">{c.image}</div>
+                              <div className="font-mono text-[14px] font-medium text-foreground">{c.name}</div>
+                              <div className="font-mono text-[12px] text-muted-foreground">{c.image}</div>
                             </div>
                           </div>
                         </TableCell>
@@ -421,12 +430,12 @@ export default function ContainersView() {
                           <div className="flex flex-wrap gap-1">
                             {c.ports.length > 0 ? (
                               c.ports.slice(0, 2).map((p) => (
-                                <Badge key={p} variant="secondary" className="font-mono text-[10px]">{p}</Badge>
+                                <Badge key={p} variant="secondary" className="font-mono text-[12px]">{p}</Badge>
                               ))
                             ) : (
                               <span className="text-muted-foreground">—</span>
                             )}
-                            {c.ports.length > 2 && <Badge variant="secondary" className="font-mono text-[10px]">+{c.ports.length - 2}</Badge>}
+                            {c.ports.length > 2 && <Badge variant="secondary" className="font-mono text-[12px]">+{c.ports.length - 2}</Badge>}
                           </div>
                         </TableCell>
                         <TableCell>
@@ -440,38 +449,38 @@ export default function ContainersView() {
                                 }}
                               />
                             </div>
-                            <span className="font-mono text-[11px]">{c.cpu}%</span>
+                            <span className="font-mono text-[13px]">{c.cpu}%</span>
                           </div>
                         </TableCell>
                         <TableCell>
-                          <span className="font-mono text-[11px]">{c.memory}</span>
+                          <span className="font-mono text-[13px]">{c.memory}</span>
                         </TableCell>
                         <TableCell>
-                          <span className="font-mono text-[11px] text-muted-foreground">{c.uptime}</span>
+                          <span className="font-mono text-[13px] text-muted-foreground">{c.uptime}</span>
                         </TableCell>
                         <TableCell onClick={(e) => e.stopPropagation()}>
                           <div className="flex items-center gap-1">
                             <Button size="icon-sm" variant="ghost" title="Logs" onClick={() => { setLogsTargetContainerId(c.id); setActiveView('logs'); }}>
-                              <FileText className="h-3.5 w-3.5" />
+                              <FileText className="h-4 w-4" />
                             </Button>
                             <Button size="icon-sm" variant="ghost" title="Terminal" onClick={() => { setTerminalTargetContainerId(c.id); setActiveView('terminal'); }}>
-                              <Terminal className="h-3.5 w-3.5" />
+                              <Terminal className="h-4 w-4" />
                             </Button>
                             <Button size="icon-sm" variant="ghost" title={c.status === 'running' ? 'Stop' : 'Start'} onClick={() => void handleToggle(c)} disabled={!!loading}>
-                              {loading === 'toggle' ? <Spinner size={13} /> : c.status === 'running' ? <Square className="h-3.5 w-3.5" /> : <Play className="h-3.5 w-3.5" />}
+                              {loading === 'toggle' ? <Spinner size={15} /> : c.status === 'running' ? <Square className="h-4 w-4" /> : <Play className="h-4 w-4" />}
                             </Button>
                             {c.status === 'running' && (
                               <Button size="icon-sm" variant="ghost" title="Pause" onClick={() => void handlePause(c)}>
-                                {loading === 'pause' ? <Spinner size={13} /> : <Pause className="h-3.5 w-3.5" />}
+                                {loading === 'pause' ? <Spinner size={15} /> : <Pause className="h-4 w-4" />}
                               </Button>
                             )}
                             {c.status === 'running' && (
                               <Button size="icon-sm" variant="ghost" className="text-destructive" title="Kill" onClick={() => void handleKill(c)}>
-                                <X className="h-3.5 w-3.5" />
+                                <X className="h-4 w-4" />
                               </Button>
                             )}
                             <Button size="icon-sm" variant="ghost" className="text-destructive" title="Remove" onClick={() => void handleRemove(c)}>
-                              <Trash2 className="h-3.5 w-3.5" />
+                              <Trash2 className="h-4 w-4" />
                             </Button>
                           </div>
                         </TableCell>
@@ -494,21 +503,21 @@ export default function ContainersView() {
         {selected && (
           <>
             <div ref={detailPanel.handleRef} className="w-1 cursor-col-resize bg-border" onMouseDown={detailPanel.onMouseDown} />
-            <div className="flex w-[320px] shrink-0 flex-col overflow-hidden border-l border-border bg-card">
+            <div style={{ width: detailPanel.width }} className="flex shrink-0 flex-col overflow-hidden border-l border-border bg-card">
               <div className="flex items-center justify-between border-b border-border px-4 py-3">
                 <div>
-                  <div className="font-mono text-[12.5px] font-semibold text-foreground">{selected.name}</div>
-                  <div className="mt-0.5 font-mono text-[10px] text-muted-foreground">{selected.shortId}</div>
+                  <div className="font-mono text-[14.5px] font-semibold text-foreground">{selected.name}</div>
+                  <div className="mt-0.5 font-mono text-[12px] text-muted-foreground">{selected.shortId}</div>
                 </div>
                 <Button size="icon-sm" variant="ghost" onClick={() => selectContainer(null)}>
-                  <X className="h-3.5 w-3.5" />
+                  <X className="h-4 w-4" />
                 </Button>
               </div>
               <div className="flex-1 overflow-y-auto p-3.5">
                 <StatusBadge status={selected.status} />
                 <div className="mt-3.5">
-                  <div className="mb-2 font-mono text-[9.5px] font-semibold uppercase tracking-wider text-muted-foreground">Details</div>
-                  <div className="grid grid-cols-[auto_1fr] gap-x-3 gap-y-2 text-[11.5px]">
+                  <div className="mb-2 font-mono text-[11.5px] font-semibold uppercase tracking-wider text-muted-foreground">Details</div>
+                  <div className="grid grid-cols-[auto_1fr] gap-x-3 gap-y-2 text-[13.5px]">
                     <KVRow label="Image" value={selected.image} />
                     <KVRow label="ID" value={selected.shortId} />
                     <KVRow label="Created" value={selected.created} />
@@ -519,22 +528,22 @@ export default function ContainersView() {
                   </div>
                 </div>
                 <div className="mt-4 flex flex-col gap-1.5">
-                  <div className="mb-1 font-mono text-[9.5px] font-semibold uppercase tracking-wider text-muted-foreground">Actions</div>
+                  <div className="mb-1 font-mono text-[11.5px] font-semibold uppercase tracking-wider text-muted-foreground">Actions</div>
                   <Button className="w-full justify-center" variant="outline" onClick={() => void handleToggle(selected)}>
-                    {selected.status === 'running' ? <><Square className="mr-1.5 h-3.5 w-3.5" /> Stop</> : <><Play className="mr-1.5 h-3.5 w-3.5" /> Start</>}
+                    {selected.status === 'running' ? <><Square className="mr-1.5 h-4 w-4" /> Stop</> : <><Play className="mr-1.5 h-4 w-4" /> Start</>}
                   </Button>
                   {selected.status === 'running' && (
                     <Button className="w-full justify-center" variant="outline" onClick={() => void handlePause(selected)}>
-                      <Pause className="mr-1.5 h-3.5 w-3.5" /> Pause
+                      <Pause className="mr-1.5 h-4 w-4" /> Pause
                     </Button>
                   )}
                   {selected.status === 'running' && (
                     <Button className="w-full justify-center" variant="destructive" onClick={() => void handleKill(selected)}>
-                      <X className="mr-1.5 h-3.5 w-3.5" /> Kill
+                      <X className="mr-1.5 h-4 w-4" /> Kill
                     </Button>
                   )}
                   <Button className="w-full justify-center" variant="destructive" onClick={() => void handleRemove(selected)}>
-                    <Trash2 className="mr-1.5 h-3.5 w-3.5" /> Remove
+                    <Trash2 className="mr-1.5 h-4 w-4" /> Remove
                   </Button>
                 </div>
                 {selected.status === 'running' && <StatsCharts stats={getStats(selected.id)} />}
@@ -568,6 +577,7 @@ function RunContainerModal({ onClose, onRun }: { onClose: () => void; onRun: (c:
       setError('Image name is required.');
       return;
     }
+    const notify = useNotificationStore.getState().add;
     setRunning(true);
     try {
       if (isTauri()) {
@@ -621,9 +631,16 @@ function RunContainerModal({ onClose, onRun }: { onClose: () => void; onRun: (c:
           created: new Date().toISOString().slice(0, 10),
         });
       }
+      notify('success', `Started container "${name.trim() || image.trim()}"`, {
+        view: 'containers',
+      });
       onClose();
     } catch (e: unknown) {
-      setError(e instanceof Error ? e.message : String(e));
+      const message = e instanceof Error ? e.message : String(e);
+      setError(message);
+      notify('error', `Could not run ${image.trim()}: ${message}`, {
+        view: 'containers',
+      });
       setRunning(false);
     }
   }
@@ -647,7 +664,7 @@ function RunContainerModal({ onClose, onRun }: { onClose: () => void; onRun: (c:
       <>
         <Button variant="outline" onClick={onClose}>Cancel</Button>
         <Button onClick={() => void handleRun()} disabled={running}>
-          {running ? <><Spinner size={13} /> Running…</> : <><Play className="mr-1.5 h-3.5 w-3.5" /> Run container</>}
+          {running ? <><Spinner size={15} /> Running…</> : <><Play className="mr-1.5 h-4 w-4" /> Run container</>}
         </Button>
       </>
     }>
@@ -675,20 +692,20 @@ function RunContainerModal({ onClose, onRun }: { onClose: () => void; onRun: (c:
         <div className="grid grid-cols-2 gap-2">
           <div className="flex cursor-pointer items-center justify-between rounded-md border border-border bg-muted/40 p-3" onClick={() => setDetach(!detach)}>
             <div>
-              <div className="text-[12px] text-foreground">Run detached</div>
-              <div className="text-[10px] text-muted-foreground">-d flag</div>
+              <div className="text-[14px] text-foreground">Run detached</div>
+              <div className="text-[12px] text-muted-foreground">-d flag</div>
             </div>
             <div className={`h-[18px] w-[34px] rounded-full ${detach ? 'bg-foreground' : 'bg-muted'} relative`}>
-              <div className={`absolute top-[2px] h-3.5 w-3.5 rounded-full bg-background transition-all ${detach ? 'left-[18px]' : 'left-[2px]'}`} />
+              <div className={`absolute top-[2px] h-4 w-4 rounded-full bg-background transition-all ${detach ? 'left-[18px]' : 'left-[2px]'}`} />
             </div>
           </div>
           <div className="flex cursor-pointer items-center justify-between rounded-md border border-border bg-muted/40 p-3" onClick={() => setAutoRemove(!autoRemove)}>
             <div>
-              <div className="text-[12px] text-foreground">Auto-remove</div>
-              <div className="text-[10px] text-muted-foreground">--rm flag</div>
+              <div className="text-[14px] text-foreground">Auto-remove</div>
+              <div className="text-[12px] text-muted-foreground">--rm flag</div>
             </div>
             <div className={`h-[18px] w-[34px] rounded-full ${autoRemove ? 'bg-foreground' : 'bg-muted'} relative`}>
-              <div className={`absolute top-[2px] h-3.5 w-3.5 rounded-full bg-background transition-all ${autoRemove ? 'left-[18px]' : 'left-[2px]'}`} />
+              <div className={`absolute top-[2px] h-4 w-4 rounded-full bg-background transition-all ${autoRemove ? 'left-[18px]' : 'left-[2px]'}`} />
             </div>
           </div>
         </div>
@@ -702,8 +719,8 @@ function RunContainerModal({ onClose, onRun }: { onClose: () => void; onRun: (c:
           </div>
         </Field>
         <div className="rounded-md border border-border bg-muted p-3">
-          <div className="mb-1.5 font-mono text-[9.5px] uppercase tracking-wider text-muted-foreground">Preview</div>
-          <div className="break-all font-mono text-[11px] leading-relaxed text-muted-foreground">
+          <div className="mb-1.5 font-mono text-[11.5px] uppercase tracking-wider text-muted-foreground">Preview</div>
+          <div className="break-all font-mono text-[13px] leading-relaxed text-muted-foreground">
             <span className="text-foreground">$ </span>
             {preview}
           </div>
@@ -742,6 +759,8 @@ function PullImageModal({ onClose }: { onClose: () => void }) {
     setPulling(true);
     setProgress(0);
     setError('');
+    const reference = `${imageName.trim()}:${tag.trim() || 'latest'}`;
+    const notify = useNotificationStore.getState().add;
 
     if (isTauri()) {
       try {
@@ -752,6 +771,7 @@ function PullImageModal({ onClose }: { onClose: () => void }) {
             setDone(true);
             setPulling(false);
             stop();
+            notify('success', `Pulled image "${reference}"`, { view: 'images' });
             return;
           }
           if (chunk.total && chunk.current) p = (chunk.current / chunk.total) * 100;
@@ -760,7 +780,11 @@ function PullImageModal({ onClose }: { onClose: () => void }) {
           setStep(chunk.status || 'Downloading…');
         });
       } catch (e: unknown) {
-        setError(e instanceof Error ? e.message : String(e));
+        const message = e instanceof Error ? e.message : String(e);
+        setError(message);
+        notify('error', `Pull failed for "${reference}": ${message}`, {
+          view: 'images',
+        });
         setPulling(false);
       }
     } else {
@@ -774,6 +798,7 @@ function PullImageModal({ onClose }: { onClose: () => void }) {
           clearInterval(iv);
           setDone(true);
           setPulling(false);
+          notify('success', `Pulled image "${reference}"`, { view: 'images' });
         }
       }, 140);
     }
@@ -785,7 +810,7 @@ function PullImageModal({ onClose }: { onClose: () => void }) {
         <>
           <Button variant="outline" onClick={onClose}>Cancel</Button>
           <Button onClick={() => void handlePull()} disabled={!imageName.trim() || pulling}>
-            {pulling ? <><Spinner size={13} /> Pulling…</> : <><DownloadCloud className="mr-1.5 h-3.5 w-3.5" /> Pull</>}
+            {pulling ? <><Spinner size={15} /> Pulling…</> : <><DownloadCloud className="mr-1.5 h-4 w-4" /> Pull</>}
           </Button>
         </>
       )
@@ -793,8 +818,8 @@ function PullImageModal({ onClose }: { onClose: () => void }) {
       {done ? (
         <div className="py-5 text-center">
           <div className="mx-auto mb-3 flex h-12 w-12 items-center justify-center rounded-full border border-border bg-muted text-foreground">✓</div>
-          <div className="text-[14px] font-semibold text-foreground">Pull complete</div>
-          <div className="mt-1 font-mono text-[11px] text-muted-foreground">{imageName}:{tag}</div>
+          <div className="text-[16px] font-semibold text-foreground">Pull complete</div>
+          <div className="mt-1 font-mono text-[13px] text-muted-foreground">{imageName}:{tag}</div>
         </div>
       ) : (
         <div className="flex flex-col gap-3.5">
@@ -803,15 +828,15 @@ function PullImageModal({ onClose }: { onClose: () => void }) {
             <Input className="w-20 font-mono" placeholder="tag" value={tag} onChange={(e) => setTag(e.target.value)} />
           </div>
           <div className="flex max-h-[220px] flex-col gap-1 overflow-y-auto">
-            <div className="mb-0.5 font-mono text-[9.5px] font-semibold uppercase tracking-wider text-muted-foreground">
+            <div className="mb-0.5 font-mono text-[11.5px] font-semibold uppercase tracking-wider text-muted-foreground">
               {query ? 'Results' : 'Popular images'}
             </div>
             {filtered.map((img) => (
               <button key={img.name} onClick={() => { setSelected(img.name); setQuery(img.name); }} className={`flex w-full items-center gap-2.5 rounded-md border px-2.5 py-2 text-left ${selected === img.name ? 'border-foreground/30 bg-muted text-foreground' : 'border-border bg-muted/40 text-foreground'}`}>
-                <div className="flex-1 font-mono text-[12.5px] font-medium">
+                <div className="flex-1 font-mono text-[14.5px] font-medium">
                   {img.name}<span className="font-normal text-muted-foreground">:{img.tag}</span>
                 </div>
-                <span className="text-[11px] text-muted-foreground">{img.desc}</span>
+                <span className="text-[13px] text-muted-foreground">{img.desc}</span>
                 {selected === img.name && <span>✓</span>}
               </button>
             ))}
@@ -819,16 +844,16 @@ function PullImageModal({ onClose }: { onClose: () => void }) {
           {(pulling || progress > 0) && (
             <div className="rounded-md border border-border bg-muted p-3">
               <div className="mb-1.5 flex justify-between">
-                <span className="font-mono text-[11px] text-muted-foreground">{step}</span>
-                <span className="font-mono text-[11px] text-foreground">{Math.round(progress)}%</span>
+                <span className="font-mono text-[13px] text-muted-foreground">{step}</span>
+                <span className="font-mono text-[13px] text-foreground">{Math.round(progress)}%</span>
               </div>
               <div className="h-1 w-full overflow-hidden rounded-full bg-muted-foreground/20">
                 <div className="h-full rounded-full bg-foreground transition-all" style={{ width: `${progress}%` }} />
               </div>
-              <div className="mt-1.5 font-mono text-[10px] text-muted-foreground">{imageName}:{tag}</div>
+              <div className="mt-1.5 font-mono text-[12px] text-muted-foreground">{imageName}:{tag}</div>
             </div>
           )}
-          {error && <div className="text-[11.5px] text-destructive">{error}</div>}
+          {error && <div className="text-[13.5px] text-destructive">{error}</div>}
         </div>
       )}
     </Modal>

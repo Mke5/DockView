@@ -20,6 +20,7 @@ interface BuildState {
   clearBuild: (id: string) => void;
   clearAll: () => void;
   addBuild: (build: BuildRecord) => void;
+  updateBuild: (id: string, patch: Partial<BuildRecord>) => void;
   rebuildBuild: (id: string) => void;
   cancelBuild: (id: string) => void;
 }
@@ -48,6 +49,10 @@ export const useBuildStore = create<BuildState>((set) => ({
     })),
   clearAll: () => set({ builds: [], selectedId: null }),
   addBuild: (build) => set((state) => ({ builds: [build, ...state.builds] })),
+  updateBuild: (id, patch) =>
+    set((state) => ({
+      builds: state.builds.map((b) => (b.id === id ? { ...b, ...patch } : b)),
+    })),
   rebuildBuild: (id) =>
     set((state) => {
       const original = state.builds.find((b) => b.id === id);

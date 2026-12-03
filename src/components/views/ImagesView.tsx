@@ -27,7 +27,12 @@ import {
   DropdownMenuLabel,
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu';
-import { DockerImage, useAppStore, useImageStore } from '../../store';
+import {
+  DockerImage,
+  useAppStore,
+  useImageStore,
+  useNotificationStore,
+} from '../../store';
 import { ImageSortKey } from '../../store/imageStore';
 import { useResizeXRight } from '../shared/useResize';
 import { Modal, Field, ViewHeader, KVRow, Spinner } from '../shared/ui';
@@ -35,6 +40,7 @@ import {
   removeImage,
   pruneImages,
   pullImageStream,
+  pushImage,
 } from '../../backend/docker';
 import { isTauri } from '../../backend/utils';
 
@@ -132,6 +138,7 @@ export default function ImagesView() {
 
   async function handlePrune() {
     setPruning(true);
+    const count = unused.length;
     try {
       if (isTauri()) {
         await pruneImages();
@@ -139,6 +146,9 @@ export default function ImagesView() {
       } else {
         pruneUnused();
       }
+      useNotificationStore.getState().add('success', `Pruned ${count} unused image${count === 1 ? '' : 's'}`, { view: 'images' });
+    } catch (e: unknown) {
+      useNotificationStore.getState().add('error', `Image prune failed: ${e instanceof Error ? e.message : String(e)}`, { view: 'images' });
     } finally {
       setPruning(false);
       setConfirmPrune(false);
@@ -151,8 +161,11 @@ export default function ImagesView() {
       if (isTauri()) await removeImage(img.id, true);
       removeFromStore(img.id);
       if (selectedId === img.id) selectImage(null);
+      useNotificationStore.getState().add('success', `Removed image "${img.repository}:${img.tag}"`, { view: 'images' });
     } catch (e: unknown) {
-      alert(e instanceof Error ? e.message : String(e));
+      const message = e instanceof Error ? e.message : String(e);
+      alert(message);
+      useNotificationStore.getState().add('error', `Could not remove "${img.repository}:${img.tag}": ${message}`, { view: 'images' });
     }
   }
 
@@ -175,18 +188,18 @@ export default function ImagesView() {
 
       <div className="flex items-center gap-2 border-b border-border px-4 py-2">
         <Button size="sm" onClick={() => setShowPullModal(true)}>
-          <DownloadCloud className="mr-1 h-3.5 w-3.5" /> Pull
+          <DownloadCloud className="mr-1 h-4 w-4" /> Pull
         </Button>
         {selected && (
           <Button size="sm" variant="outline" onClick={() => setShowPushModal(selected)}>
-            <UploadCloud className="mr-1 h-3.5 w-3.5" /> Push
+            <UploadCloud className="mr-1 h-4 w-4" /> Push
           </Button>
         )}
         <Button size="sm" variant="outline" onClick={() => setConfirmPrune(true)} disabled={unused.length === 0}>
-          <Scissors className="mr-1 h-3.5 w-3.5" /> Prune unused ({unused.length})
+          <Scissors className="mr-1 h-4 w-4" /> Prune unused ({unused.length})
         </Button>
         <Button size="sm" variant="outline" disabled={refreshing}>
-          <RefreshCw className={`mr-1 h-3.5 w-3.5 ${refreshing ? 'animate-spin' : ''}`} /> Refresh
+          <RefreshCw className={`mr-1 h-4 w-4 ${refreshing ? 'animate-spin' : ''}`} /> Refresh
         </Button>
         <div className="mx-1 h-4 w-px bg-border" />
         {FILTERS.map((f) => (
@@ -203,7 +216,7 @@ export default function ImagesView() {
           <DropdownMenu>
             <DropdownMenuTrigger asChild>
               <Button size="sm" variant="outline">
-                {sortDir === 'asc' ? <ArrowUp className="mr-1 h-3.5 w-3.5" /> : <ArrowDown className="mr-1 h-3.5 w-3.5" />} Sort
+                {sortDir === 'asc' ? <ArrowUp className="mr-1 h-4 w-4" /> : <ArrowDown className="mr-1 h-4 w-4" />} Sort
               </Button>
             </DropdownMenuTrigger>
             <DropdownMenuContent align="end">
@@ -259,25 +272,25 @@ export default function ImagesView() {
                         className="flex h-7 w-7 shrink-0 items-center justify-center rounded border"
                         style={{ borderColor: `${repoColor(img.repository)}33` }}
                       >
-                        <span className="font-mono text-[9px] font-bold" style={{ color: repoColor(img.repository) }}>
+                        <span className="font-mono text-[11px] font-bold" style={{ color: repoColor(img.repository) }}>
                           {img.repository.slice(0, 2).toUpperCase()}
                         </span>
                       </div>
-                      <span className="font-mono text-[12px] font-medium text-foreground">
+                      <span className="font-mono text-[14px] font-medium text-foreground">
                         {img.repository}
                       </span>
                     </div>
                   </TableCell>
                   <TableCell>
-                    <Badge variant="secondary" className="font-mono text-[10.5px]">
+                    <Badge variant="secondary" className="font-mono text-[12.5px]">
                       {img.tag}
                     </Badge>
                   </TableCell>
                   <TableCell>
-                    <span className="font-mono text-[11px]">{img.size}</span>
+                    <span className="font-mono text-[13px]">{img.size}</span>
                   </TableCell>
                   <TableCell>
-                    <span className="font-mono text-[11px] text-muted-foreground">{img.created}</span>
+                    <span className="font-mono text-[13px] text-muted-foreground">{img.created}</span>
                   </TableCell>
                   <TableCell>
                     <Badge variant={img.inUse ? 'default' : 'secondary'}>
@@ -285,12 +298,12 @@ export default function ImagesView() {
                     </Badge>
                   </TableCell>
                   <TableCell>
-                    <span className="font-mono text-[10px] text-muted-foreground">{img.shortId}</span>
+                    <span className="font-mono text-[12px] text-muted-foreground">{img.shortId}</span>
                   </TableCell>
                   <TableCell onClick={(e) => e.stopPropagation()}>
                     <div className="flex gap-1">
                       <Button size="icon-sm" variant="ghost" title="Push" onClick={() => setShowPushModal(img)}>
-                        <UploadCloud className="h-3 w-3" />
+                        <UploadCloud className="h-4 w-4" />
                       </Button>
                       <Button size="icon-sm" variant="ghost" className="text-destructive" title="Remove" onClick={() => void handleRemove(img)}>
                         ✕
@@ -317,13 +330,13 @@ export default function ImagesView() {
               className="w-1 cursor-col-resize bg-border"
               onMouseDown={detail.onMouseDown}
             />
-            <div className="flex w-[300px] shrink-0 flex-col overflow-hidden border-l border-border bg-card">
+            <div style={{ width: detail.width }} className="flex shrink-0 flex-col overflow-hidden border-l border-border bg-card">
               <div className="flex items-center justify-between border-b border-border px-4 py-3">
                 <div>
-                  <div className="font-mono text-[12.5px] font-semibold text-foreground">
+                  <div className="font-mono text-[14.5px] font-semibold text-foreground">
                     {selected.repository}:{selected.tag}
                   </div>
-                  <div className="mt-0.5 font-mono text-[10px] text-muted-foreground">{selected.shortId}</div>
+                  <div className="mt-0.5 font-mono text-[12px] text-muted-foreground">{selected.shortId}</div>
                 </div>
                 <Button size="icon-sm" variant="ghost" onClick={() => selectImage(null)}>
                   ✕
@@ -332,10 +345,10 @@ export default function ImagesView() {
               <div className="flex-1 overflow-y-auto p-3.5">
                 <Badge variant={selected.inUse ? 'default' : 'secondary'}>{selected.inUse ? 'in use' : 'unused'}</Badge>
                 <div className="mt-3.5">
-                  <div className="mb-2 font-mono text-[9.5px] font-semibold uppercase tracking-wider text-muted-foreground">
+                  <div className="mb-2 font-mono text-[11.5px] font-semibold uppercase tracking-wider text-muted-foreground">
                     Details
                   </div>
-                  <div className="grid grid-cols-[auto_1fr] gap-x-3 gap-y-2 text-[11.5px]">
+                  <div className="grid grid-cols-[auto_1fr] gap-x-3 gap-y-2 text-[13.5px]">
                     <KVRow label="Repository" value={selected.repository} />
                     <KVRow label="Tag" value={selected.tag} />
                     <KVRow label="Size" value={selected.size} />
@@ -347,7 +360,7 @@ export default function ImagesView() {
                 </div>
                 {selected.containers.length > 0 && (
                   <div className="mt-3.5">
-                    <div className="mb-1.5 font-mono text-[9.5px] font-semibold uppercase tracking-wider text-muted-foreground">
+                    <div className="mb-1.5 font-mono text-[11.5px] font-semibold uppercase tracking-wider text-muted-foreground">
                       Used by
                     </div>
                     <div className="flex flex-wrap gap-1">
@@ -361,7 +374,7 @@ export default function ImagesView() {
                 )}
                 <div className="mt-4 flex flex-col gap-1.5">
                   <Button className="w-full justify-center" variant="outline" onClick={() => setShowPushModal(selected)}>
-                    <UploadCloud className="mr-1.5 h-3.5 w-3.5" /> Push
+                    <UploadCloud className="mr-1.5 h-4 w-4" /> Push
                   </Button>
                   <Button className="w-full justify-center" variant="destructive" onClick={() => void handleRemove(selected)}>
                     ✕ Remove
@@ -388,18 +401,18 @@ export default function ImagesView() {
               <Button variant="destructive" onClick={() => void handlePrune()} disabled={pruning}>
                 {pruning ? (
                   <>
-                    <Spinner size={13} /> Pruning…
+                    <Spinner size={15} /> Pruning…
                   </>
                 ) : (
                   <>
-                    <Scissors className="mr-1 h-3.5 w-3.5" /> Prune {unused.length} images
+                    <Scissors className="mr-1 h-4 w-4" /> Prune {unused.length} images
                   </>
                 )}
               </Button>
             </>
           }
         >
-          <p className="text-[13px] leading-relaxed text-muted-foreground">
+          <p className="text-[15px] leading-relaxed text-muted-foreground">
             This will remove{' '}
             <strong className="text-foreground">{unused.length} unused images</strong>, freeing up{' '}
             <strong className="text-foreground">{totalSizeGB(unused)}</strong> of disk space.
@@ -439,6 +452,7 @@ function PullModal({ onClose }: { onClose: () => void }) {
     setProgress(0);
     setError('');
     const t = tag.trim() || 'latest';
+    const notify = useNotificationStore.getState().add;
 
     if (isTauri()) {
       try {
@@ -449,6 +463,7 @@ function PullModal({ onClose }: { onClose: () => void }) {
             setDone(true);
             setPulling(false);
             stop();
+            notify('success', `Pulled image "${imageName.trim()}:${t}"`, { view: 'images' });
             return;
           }
           if (chunk.total && chunk.current) p = (chunk.current / chunk.total) * 100;
@@ -457,7 +472,9 @@ function PullModal({ onClose }: { onClose: () => void }) {
           setStep(chunk.status || 'Downloading…');
         });
       } catch (e: unknown) {
-        setError(e instanceof Error ? e.message : String(e));
+        const message = e instanceof Error ? e.message : String(e);
+        setError(message);
+        notify('error', `Pull failed for "${imageName.trim()}:${t}": ${message}`, { view: 'images' });
         setPulling(false);
       }
     } else {
@@ -471,6 +488,7 @@ function PullModal({ onClose }: { onClose: () => void }) {
           clearInterval(iv);
           setDone(true);
           setPulling(false);
+          notify('success', `Pulled image "${imageName.trim()}:${t}"`, { view: 'images' });
         }
       }, 140);
     }
@@ -492,11 +510,11 @@ function PullModal({ onClose }: { onClose: () => void }) {
             <Button onClick={() => void handlePull()} disabled={!imageName.trim() || pulling}>
               {pulling ? (
                 <>
-                  <Spinner size={13} /> Pulling…
+                  <Spinner size={15} /> Pulling…
                 </>
               ) : (
                 <>
-                  <DownloadCloud className="mr-1 h-3.5 w-3.5" /> Pull
+                  <DownloadCloud className="mr-1 h-4 w-4" /> Pull
                 </>
               )}
             </Button>
@@ -509,8 +527,8 @@ function PullModal({ onClose }: { onClose: () => void }) {
           <div className="mx-auto mb-3 flex h-12 w-12 items-center justify-center rounded-full border border-border bg-muted text-foreground">
             ✓
           </div>
-          <div className="text-[14px] font-semibold text-foreground">Pull complete</div>
-          <div className="mt-1 font-mono text-[11px] text-muted-foreground">
+          <div className="text-[16px] font-semibold text-foreground">Pull complete</div>
+          <div className="mt-1 font-mono text-[13px] text-muted-foreground">
             {imageName}:{tag}
           </div>
         </div>
@@ -541,11 +559,11 @@ function PullModal({ onClose }: { onClose: () => void }) {
                   selected === img.name ? 'border-foreground/30 bg-muted text-foreground' : 'border-border bg-muted/40 text-foreground'
                 }`}
               >
-                <span className="flex-1 font-mono text-[12px]">
+                <span className="flex-1 font-mono text-[14px]">
                   {img.name}
                   <span className="text-muted-foreground">:{img.tag}</span>
                 </span>
-                <span className="text-[11px] text-muted-foreground">{img.desc}</span>
+                <span className="text-[13px] text-muted-foreground">{img.desc}</span>
                 {selected === img.name && <span>✓</span>}
               </button>
             ))}
@@ -553,16 +571,16 @@ function PullModal({ onClose }: { onClose: () => void }) {
           {(pulling || progress > 0) && (
             <div className="rounded-md border border-border bg-muted p-3">
               <div className="mb-1.5 flex justify-between">
-                <span className="font-mono text-[11px] text-muted-foreground">{step}</span>
-                <span className="font-mono text-[11px] text-foreground">{Math.round(progress)}%</span>
+                <span className="font-mono text-[13px] text-muted-foreground">{step}</span>
+                <span className="font-mono text-[13px] text-foreground">{Math.round(progress)}%</span>
               </div>
               <Progress value={progress} />
-              <div className="mt-1.5 font-mono text-[10px] text-muted-foreground">
+              <div className="mt-1.5 font-mono text-[12px] text-muted-foreground">
                 {imageName}:{tag}
               </div>
             </div>
           )}
-          {error && <div className="text-[11.5px] text-destructive">{error}</div>}
+          {error && <div className="text-[13.5px] text-destructive">{error}</div>}
         </div>
       )}
     </Modal>
@@ -571,23 +589,42 @@ function PullModal({ onClose }: { onClose: () => void }) {
 
 function PushModal({ image, onClose }: { image: DockerImage; onClose: () => void }) {
   const [registry, setRegistry] = useState('docker.io');
+  const [customRegistry, setCustomRegistry] = useState('ghcr.io');
   const [tag, setTag] = useState(image.tag);
   const [pushing, setPushing] = useState(false);
   const [progress, setProgress] = useState(0);
   const [done, setDone] = useState(false);
+  const [error, setError] = useState('');
 
-  function handlePush() {
+  const host = registry === 'custom' ? customRegistry.trim() : registry;
+  const destination = `${host}/${image.repository}:${tag.trim() || 'latest'}`;
+
+  async function handlePush() {
     setPushing(true);
-    let p = 0;
+    setError('');
+    setProgress(4);
+    const notify = useNotificationStore.getState().add;
     const iv = setInterval(() => {
-      p += Math.random() * 10 + 5;
-      setProgress(Math.min(p, 100));
-      if (p >= 100) {
-        clearInterval(iv);
-        setDone(true);
-        setPushing(false);
+      setProgress((p) => Math.min(p + Math.random() * 6 + 2, 90));
+    }, 220);
+    try {
+      if (isTauri()) {
+        await pushImage(`${image.repository}:${image.tag}`, destination);
+      } else {
+        await new Promise((resolve) => setTimeout(resolve, 900));
       }
-    }, 180);
+      clearInterval(iv);
+      setProgress(100);
+      setDone(true);
+      setPushing(false);
+      notify('success', `Pushed image "${destination}"`, { view: 'images' });
+    } catch (e: unknown) {
+      clearInterval(iv);
+      const message = e instanceof Error ? e.message : String(e);
+      setError(message);
+      setPushing(false);
+      notify('error', `Push failed for "${destination}": ${message}`, { view: 'images' });
+    }
   }
 
   return (
@@ -603,14 +640,14 @@ function PushModal({ image, onClose }: { image: DockerImage; onClose: () => void
             <Button variant="outline" onClick={onClose}>
               Cancel
             </Button>
-            <Button onClick={handlePush} disabled={pushing}>
+            <Button onClick={() => void handlePush()} disabled={pushing || !host}>
               {pushing ? (
                 <>
-                  <Spinner size={13} /> Pushing…
+                  <Spinner size={15} /> Pushing…
                 </>
               ) : (
                 <>
-                  <UploadCloud className="mr-1 h-3.5 w-3.5" /> Push
+                  <UploadCloud className="mr-1 h-4 w-4" /> Push
                 </>
               )}
             </Button>
@@ -623,9 +660,9 @@ function PushModal({ image, onClose }: { image: DockerImage; onClose: () => void
           <div className="mx-auto mb-3 flex h-12 w-12 items-center justify-center rounded-full bg-muted text-foreground">
             ✓
           </div>
-          <div className="text-[14px] font-semibold text-foreground">Push complete</div>
-          <div className="mt-1 font-mono text-[11px] text-muted-foreground">
-            {registry}/{image.repository}:{tag}
+          <div className="text-[16px] font-semibold text-foreground">Push complete</div>
+          <div className="mt-1 font-mono text-[13px] text-muted-foreground">
+            {destination}
           </div>
         </div>
       ) : (
@@ -641,20 +678,31 @@ function PushModal({ image, onClose }: { image: DockerImage; onClose: () => void
               <option value="custom">Custom…</option>
             </select>
           </Field>
+          {registry === 'custom' && (
+            <Field label="Registry host" hint="e.g. registry.example.com">
+              <Input
+                className="font-mono"
+                value={customRegistry}
+                onChange={(e) => setCustomRegistry(e.target.value)}
+                placeholder="registry.example.com"
+              />
+            </Field>
+          )}
           <Field label="Tag">
             <Input className="font-mono" value={tag} onChange={(e) => setTag(e.target.value)} />
           </Field>
           <div className="rounded-md border border-border bg-muted p-3">
-            <div className="mb-1 font-mono text-[9.5px] uppercase text-muted-foreground">Destination</div>
-            <div className="font-mono text-[12px] text-foreground">
-              {registry}/{image.repository}:{tag}
+            <div className="mb-1 font-mono text-[11.5px] uppercase text-muted-foreground">Destination</div>
+            <div className="font-mono text-[14px] text-foreground">
+              {destination}
             </div>
           </div>
+          {error && <div className="text-[13.5px] text-destructive">{error}</div>}
           {pushing && (
             <div>
               <div className="mb-1 flex justify-between">
-                <span className="font-mono text-[11px] text-muted-foreground">Pushing layers…</span>
-                <span className="font-mono text-[11px] text-foreground">{Math.round(progress)}%</span>
+                <span className="font-mono text-[13px] text-muted-foreground">Pushing layers…</span>
+                <span className="font-mono text-[13px] text-foreground">{Math.round(progress)}%</span>
               </div>
               <Progress value={progress} />
             </div>

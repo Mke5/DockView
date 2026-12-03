@@ -24,6 +24,7 @@ import {
   useNetworkStore,
   useBuildStore,
   useContainerStore,
+  useNotificationStore,
   Network,
   Volume,
   BuildRecord,
@@ -36,6 +37,7 @@ import {
   buildImage,
   createVolume,
   createNetwork,
+  pruneVolumes,
   removeVolume as removeVolumeBackend,
   removeNetwork as removeNetworkBackend,
   getContainerLogs,
@@ -63,18 +65,34 @@ export function VolumesView() {
 
   async function handleRemove(v: Volume) {
     if (!confirm('Remove volume ' + v.name + '?')) return;
-    try { if (isTauri()) await removeVolumeBackend(v.name); } catch { /* */ }
-    removeVolume(v.id);
-    if (selectedId === v.id) selectVolume(null);
+    try {
+      if (isTauri()) await removeVolumeBackend(v.name);
+      removeVolume(v.id);
+      if (selectedId === v.id) selectVolume(null);
+      useNotificationStore.getState().add('success', `Removed volume "${v.name}"`, { view: 'volumes' });
+    } catch (e: unknown) {
+      useNotificationStore.getState().add('error', `Could not remove volume "${v.name}": ${e instanceof Error ? e.message : String(e)}`, { view: 'volumes' });
+    }
+  }
+
+  async function handlePrune() {
+    try {
+      if (isTauri()) await pruneVolumes();
+      pruneUnused();
+      setConfirmPrune(false);
+      useNotificationStore.getState().add('success', `Pruned ${unused.length} unused volume${unused.length === 1 ? '' : 's'}`, { view: 'volumes' });
+    } catch (e: unknown) {
+      useNotificationStore.getState().add('error', `Volume prune failed: ${e instanceof Error ? e.message : String(e)}`, { view: 'volumes' });
+    }
   }
 
   return (
     <div className="flex flex-1 flex-col overflow-hidden">
       <ViewHeader title="Volumes" subtitle={`${volumes.length} volumes · ${unused.length} unused`} />
       <div className="flex items-center gap-2 border-b border-border px-4 py-2">
-        <Button size="sm" onClick={() => setShowCreate(true)}><Plus className="mr-1 h-3.5 w-3.5" /> Create</Button>
+        <Button size="sm" onClick={() => setShowCreate(true)}><Plus className="mr-1 h-4 w-4" /> Create</Button>
         <Button size="sm" variant="outline" onClick={() => setConfirmPrune(true)} disabled={unused.length === 0}>
-          <Trash2 className="mr-1 h-3.5 w-3.5" /> Prune ({unused.length})
+          <Trash2 className="mr-1 h-4 w-4" /> Prune ({unused.length})
         </Button>
         <div className="mx-1 h-4 w-px bg-border" />
         {FILTERS.map((f) => (
@@ -92,16 +110,16 @@ export function VolumesView() {
             <TableBody>
               {filtered.map((v) => (
                 <TableRow key={v.id} className={selectedId === v.id ? 'bg-muted' : ''} onClick={() => selectVolume(selectedId === v.id ? null : v.id)}>
-                  <TableCell><span className="font-mono text-[12px] font-medium text-foreground">{v.name}</span></TableCell>
-                  <TableCell><Badge variant="secondary" className="font-mono text-[10px]">{v.driver}</Badge></TableCell>
-                  <TableCell><span className="font-mono text-[10.5px] text-muted-foreground">{v.mountpoint}</span></TableCell>
-                  <TableCell><span className="font-mono text-[11px]">{v.size}</span></TableCell>
+                  <TableCell><span className="font-mono text-[14px] font-medium text-foreground">{v.name}</span></TableCell>
+                  <TableCell><Badge variant="secondary" className="font-mono text-[12px]">{v.driver}</Badge></TableCell>
+                  <TableCell><span className="font-mono text-[12.5px] text-muted-foreground">{v.mountpoint}</span></TableCell>
+                  <TableCell><span className="font-mono text-[13px]">{v.size}</span></TableCell>
                   <TableCell><Badge variant={v.inUse ? 'default' : 'secondary'}>{v.inUse ? 'in use' : 'unused'}</Badge></TableCell>
-                  <TableCell><span className="font-mono text-[11px] text-muted-foreground">{v.created}</span></TableCell>
+                  <TableCell><span className="font-mono text-[13px] text-muted-foreground">{v.created}</span></TableCell>
                   <TableCell onClick={(e) => e.stopPropagation()}>
                     <div className="flex gap-1">
-                      <Button size="icon-sm" variant="ghost" title="Browse" onClick={() => setShowBrowse(v)}><FileText className="h-3 w-3" /></Button>
-                      <Button size="icon-sm" variant="ghost" className="text-destructive" title="Remove" onClick={() => void handleRemove(v)}><Trash2 className="h-3 w-3" /></Button>
+                      <Button size="icon-sm" variant="ghost" title="Browse" onClick={() => setShowBrowse(v)}><FileText className="h-4 w-4" /></Button>
+                      <Button size="icon-sm" variant="ghost" className="text-destructive" title="Remove" onClick={() => void handleRemove(v)}><Trash2 className="h-4 w-4" /></Button>
                     </div>
                   </TableCell>
                 </TableRow>
@@ -113,27 +131,27 @@ export function VolumesView() {
         {selected && (
           <>
             <div ref={detail.handleRef} className="w-1 cursor-col-resize bg-border" onMouseDown={detail.onMouseDown} />
-            <div className="flex w-[280px] shrink-0 flex-col overflow-hidden border-l border-border bg-card">
+            <div style={{ width: detail.width }} className="flex shrink-0 flex-col overflow-hidden border-l border-border bg-card">
               <div className="flex items-center justify-between border-b border-border px-4 py-3">
-                <div className="font-mono text-[12.5px] font-semibold text-foreground">{selected.name}</div>
+                <div className="font-mono text-[14.5px] font-semibold text-foreground">{selected.name}</div>
                 <Button size="icon-sm" variant="ghost" onClick={() => selectVolume(null)}>✕</Button>
               </div>
               <div className="flex-1 overflow-y-auto p-3.5">
                 <Badge variant={selected.inUse ? 'default' : 'secondary'}>{selected.inUse ? 'in use' : 'unused'}</Badge>
                 <div className="mt-3.5">
-                  <div className="mb-2 font-mono text-[9.5px] font-semibold uppercase tracking-wider text-muted-foreground">Details</div>
-                  <div className="grid grid-cols-[auto_1fr] gap-x-3 gap-y-2 text-[11.5px]">
+                  <div className="mb-2 font-mono text-[11.5px] font-semibold uppercase tracking-wider text-muted-foreground">Details</div>
+                  <div className="grid grid-cols-[auto_1fr] gap-x-3 gap-y-2 text-[13.5px]">
                     {[['Driver', selected.driver], ['Mount', selected.mountpoint], ['Size', selected.size], ['Created', selected.created]].map(([k, v]) => (
                       <React.Fragment key={k}>
-                        <span className="font-mono text-[10px] text-muted-foreground">{k}</span>
-                        <span className="font-mono text-[11px] text-foreground break-all">{v}</span>
+                        <span className="font-mono text-[12px] text-muted-foreground">{k}</span>
+                        <span className="font-mono text-[13px] text-foreground break-all">{v}</span>
                       </React.Fragment>
                     ))}
                   </div>
                 </div>
                 <div className="mt-4 flex flex-col gap-1.5">
-                  <Button className="w-full justify-center" variant="outline" onClick={() => setShowBrowse(selected)}><FileText className="mr-1.5 h-3.5 w-3.5" /> Browse</Button>
-                  <Button className="w-full justify-center" variant="destructive" onClick={() => void handleRemove(selected)}><Trash2 className="mr-1.5 h-3.5 w-3.5" /> Remove</Button>
+                  <Button className="w-full justify-center" variant="outline" onClick={() => setShowBrowse(selected)}><FileText className="mr-1.5 h-4 w-4" /> Browse</Button>
+                  <Button className="w-full justify-center" variant="destructive" onClick={() => void handleRemove(selected)}><Trash2 className="mr-1.5 h-4 w-4" /> Remove</Button>
                 </div>
               </div>
             </div>
@@ -145,19 +163,41 @@ export function VolumesView() {
         <Modal title="Prune unused volumes" onClose={() => setConfirmPrune(false)} width={380} footer={
           <>
             <Button variant="outline" onClick={() => setConfirmPrune(false)}>Cancel</Button>
-            <Button variant="destructive" onClick={() => { pruneUnused(); setConfirmPrune(false); }}><Trash2 className="mr-1.5 h-3.5 w-3.5" /> Prune {unused.length}</Button>
+            <Button variant="destructive" onClick={() => void handlePrune()}><Trash2 className="mr-1.5 h-4 w-4" /> Prune {unused.length}</Button>
           </>
         }>
-          <p className="text-[13px] leading-relaxed text-muted-foreground">Remove <strong className="text-foreground">{unused.length} unused volumes</strong>. This cannot be undone.</p>
+          <p className="text-[15px] leading-relaxed text-muted-foreground">Remove <strong className="text-foreground">{unused.length} unused volumes</strong>. This cannot be undone.</p>
         </Modal>
       )}
       {showBrowse && (
-        <Modal title={`Browse — ${showBrowse.name}`} onClose={() => setShowBrowse(null)} width={520}>
-          <div className="rounded-md bg-muted p-3 font-mono text-[11.5px] leading-relaxed text-muted-foreground">
-            <div className="text-foreground">drwxr-xr-x data/</div>
-            <div>-rw-r--r-- config.json · 2.4 KB</div>
-            <div>-rw-r--r-- schema.sql · 48 KB</div>
-            <div className="mt-2 text-[10px] text-muted-foreground">Mountpoint: {showBrowse.mountpoint}</div>
+        <Modal
+          title={`Volume — ${showBrowse.name}`}
+          onClose={() => setShowBrowse(null)}
+          width={520}
+          footer={
+            <Button
+              variant="outline"
+              onClick={() => {
+                void navigator.clipboard.writeText(showBrowse.mountpoint);
+                useNotificationStore.getState().add('success', 'Mountpoint copied to clipboard', { toast: false });
+              }}
+            >
+              Copy mountpoint
+            </Button>
+          }
+        >
+          <div className="flex flex-col gap-3">
+            <div className="rounded-md border border-border bg-muted p-4 font-mono text-[14px] leading-relaxed text-foreground">
+              {showBrowse.mountpoint}
+            </div>
+            <div className="text-[13.5px] leading-relaxed text-muted-foreground">
+              Volume contents live on the Docker host at the mountpoint above. Open it
+              with your file manager or run{' '}
+              <span className="font-mono text-foreground">
+                docker run --rm -v {showBrowse.name}:/data alpine ls -la /data
+              </span>{' '}
+              to inspect it from a container.
+            </div>
           </div>
         </Modal>
       )}
@@ -185,7 +225,7 @@ function CreateVolumeModal({ onClose, onCreated }: { onClose: () => void; onCrea
     <Modal title="Create volume" onClose={onClose} width={400} footer={
       <>
         <Button variant="outline" onClick={onClose}>Cancel</Button>
-        <Button onClick={() => void handleCreate()}><Plus className="mr-1.5 h-3.5 w-3.5" /> Create</Button>
+        <Button onClick={() => void handleCreate()}><Plus className="mr-1.5 h-4 w-4" /> Create</Button>
       </>
     }>
       <div className="flex flex-col gap-3">
@@ -221,16 +261,21 @@ export function NetworksView() {
   async function handleRemove(n: Network) {
     if (n.isDefault) { alert('Cannot remove default networks.'); return; }
     if (!confirm('Remove network ' + n.name + '?')) return;
-    try { if (isTauri()) await removeNetworkBackend(n.id); } catch { /* */ }
-    removeNetwork(n.id);
-    if (selectedId === n.id) selectNetwork(null);
+    try {
+      if (isTauri()) await removeNetworkBackend(n.id);
+      removeNetwork(n.id);
+      if (selectedId === n.id) selectNetwork(null);
+      useNotificationStore.getState().add('success', `Removed network "${n.name}"`, { view: 'networks' });
+    } catch (e: unknown) {
+      useNotificationStore.getState().add('error', `Could not remove network "${n.name}": ${e instanceof Error ? e.message : String(e)}`, { view: 'networks' });
+    }
   }
 
   return (
     <div className="flex flex-1 flex-col overflow-hidden">
       <ViewHeader title="Networks" subtitle={`${networks.length} networks · ${networks.filter((n) => !n.isDefault).length} custom`} />
       <div className="flex items-center gap-2 border-b border-border px-4 py-2">
-        <Button size="sm" onClick={() => setShowCreate(true)}><Plus className="mr-1 h-3.5 w-3.5" /> Create</Button>
+        <Button size="sm" onClick={() => setShowCreate(true)}><Plus className="mr-1 h-4 w-4" /> Create</Button>
         <div className="mx-1 h-4 w-px bg-border" />
         {FILTERS.map((f) => (
           <Button key={f.id} size="sm" variant={filter === f.id ? 'default' : 'ghost'} onClick={() => setFilter(f.id)}>{f.label}</Button>
@@ -249,17 +294,17 @@ export function NetworksView() {
                 <TableRow key={n.id} className={selectedId === n.id ? 'bg-muted' : ''} onClick={() => selectNetwork(selectedId === n.id ? null : n.id)}>
                   <TableCell>
                     <div className="flex items-center gap-2">
-                      <span className="font-mono text-[12px] font-medium text-foreground">{n.name}</span>
-                      {n.isDefault && <Badge variant="secondary" className="text-[9px]">default</Badge>}
+                      <span className="font-mono text-[14px] font-medium text-foreground">{n.name}</span>
+                      {n.isDefault && <Badge variant="secondary" className="text-[11px]">default</Badge>}
                     </div>
                   </TableCell>
-                  <TableCell><Badge variant="secondary" className="font-mono text-[10px]">{n.driver}</Badge></TableCell>
-                  <TableCell><span className="font-mono text-[10.5px] text-muted-foreground">{n.subnet || '—'}</span></TableCell>
-                  <TableCell><span className="font-mono text-[11px]">{n.containers.length}</span></TableCell>
-                  <TableCell><span className="font-mono text-[11px] text-muted-foreground">{n.created}</span></TableCell>
+                  <TableCell><Badge variant="secondary" className="font-mono text-[12px]">{n.driver}</Badge></TableCell>
+                  <TableCell><span className="font-mono text-[12.5px] text-muted-foreground">{n.subnet || '—'}</span></TableCell>
+                  <TableCell><span className="font-mono text-[13px]">{n.containers.length}</span></TableCell>
+                  <TableCell><span className="font-mono text-[13px] text-muted-foreground">{n.created}</span></TableCell>
                   <TableCell onClick={(e) => e.stopPropagation()}>
                     {!n.isDefault && (
-                      <Button size="icon-sm" variant="ghost" className="text-destructive" onClick={() => void handleRemove(n)}><Trash2 className="h-3 w-3" /></Button>
+                      <Button size="icon-sm" variant="ghost" className="text-destructive" onClick={() => void handleRemove(n)}><Trash2 className="h-4 w-4" /></Button>
                     )}
                   </TableCell>
                 </TableRow>
@@ -271,34 +316,34 @@ export function NetworksView() {
         {selected && (
           <>
             <div ref={detail.handleRef} className="w-1 cursor-col-resize bg-border" onMouseDown={detail.onMouseDown} />
-            <div className="flex w-[280px] shrink-0 flex-col overflow-hidden border-l border-border bg-card">
+            <div style={{ width: detail.width }} className="flex shrink-0 flex-col overflow-hidden border-l border-border bg-card">
               <div className="flex items-center justify-between border-b border-border px-4 py-3">
-                <div className="font-mono text-[12.5px] font-semibold text-foreground">{selected.name}</div>
+                <div className="font-mono text-[14.5px] font-semibold text-foreground">{selected.name}</div>
                 <Button size="icon-sm" variant="ghost" onClick={() => selectNetwork(null)}>✕</Button>
               </div>
               <div className="flex-1 overflow-y-auto p-3.5">
-                <div className="grid grid-cols-[auto_1fr] gap-x-3 gap-y-2 text-[11.5px]">
+                <div className="grid grid-cols-[auto_1fr] gap-x-3 gap-y-2 text-[13.5px]">
                   {[['Driver', selected.driver], ['ID', selected.id.slice(0, 12)], ['Subnet', selected.subnet || '—'], ['Gateway', selected.gateway || '—'], ['Created', selected.created], ['Internal', selected.internal ? 'Yes' : 'No'], ['IPv6', selected.enableIPv6 ? 'Enabled' : 'Disabled']].map(([k, v]) => (
                     <React.Fragment key={k}>
-                      <span className="font-mono text-[10px] text-muted-foreground">{k}</span>
-                      <span className="font-mono text-[11px] text-foreground">{v}</span>
+                      <span className="font-mono text-[12px] text-muted-foreground">{k}</span>
+                      <span className="font-mono text-[13px] text-foreground">{v}</span>
                     </React.Fragment>
                   ))}
                 </div>
                 {selected.containers.length > 0 && (
                   <div className="mt-3.5">
-                    <div className="mb-1.5 font-mono text-[9.5px] font-semibold uppercase tracking-wider text-muted-foreground">Connected containers</div>
+                    <div className="mb-1.5 font-mono text-[11.5px] font-semibold uppercase tracking-wider text-muted-foreground">Connected containers</div>
                     <div className="flex flex-wrap gap-1">
                       {selected.containers.map((c, i) => {
                         const name = typeof c === 'string' ? c : c.name;
-                        return <Badge key={i} variant="secondary" className="font-mono text-[10px]">{name}</Badge>;
+                        return <Badge key={i} variant="secondary" className="font-mono text-[12px]">{name}</Badge>;
                       })}
                     </div>
                   </div>
                 )}
                 {!selected.isDefault && (
                   <div className="mt-4">
-                    <Button className="w-full justify-center" variant="destructive" onClick={() => void handleRemove(selected)}><Trash2 className="mr-1.5 h-3.5 w-3.5" /> Remove</Button>
+                    <Button className="w-full justify-center" variant="destructive" onClick={() => void handleRemove(selected)}><Trash2 className="mr-1.5 h-4 w-4" /> Remove</Button>
                   </div>
                 )}
               </div>
@@ -337,7 +382,7 @@ function CreateNetworkModal({ onClose, onCreated }: { onClose: () => void; onCre
     <Modal title="Create network" onClose={onClose} width={420} footer={
       <>
         <Button variant="outline" onClick={onClose}>Cancel</Button>
-        <Button onClick={() => void handleCreate()}><Plus className="mr-1.5 h-3.5 w-3.5" /> Create</Button>
+        <Button onClick={() => void handleCreate()}><Plus className="mr-1.5 h-4 w-4" /> Create</Button>
       </>
     }>
       <div className="flex flex-col gap-3">
@@ -354,11 +399,11 @@ function CreateNetworkModal({ onClose, onCreated }: { onClose: () => void; onCre
         </Field>
         <div className="flex cursor-pointer items-center justify-between rounded-md border border-border bg-muted/40 p-3" onClick={() => setInternal(!internal)}>
           <div>
-            <div className="text-[12.5px] text-foreground">Internal network</div>
-            <div className="text-[10px] text-muted-foreground">Restrict external access</div>
+            <div className="text-[14.5px] text-foreground">Internal network</div>
+            <div className="text-[12px] text-muted-foreground">Restrict external access</div>
           </div>
           <div className={`h-[18px] w-[34px] rounded-full ${internal ? 'bg-foreground' : 'bg-muted'} relative`}>
-            <div className={`absolute top-[2px] h-3.5 w-3.5 rounded-full bg-background transition-all ${internal ? 'left-[18px]' : 'left-[2px]'}`} />
+            <div className={`absolute top-[2px] h-4 w-4 rounded-full bg-background transition-all ${internal ? 'left-[18px]' : 'left-[2px]'}`} />
           </div>
         </div>
       </div>
@@ -369,10 +414,57 @@ function CreateNetworkModal({ onClose, onCreated }: { onClose: () => void; onCre
 // ─── Builds ───────────────────────────────────────────────────────────────────
 
 export function BuildsView() {
-  const { builds, selectedId, filter, selectBuild, setFilter, clearBuild, clearAll, addBuild, rebuildBuild, cancelBuild } = useBuildStore();
+  const { builds, selectedId, filter, selectBuild, setFilter, clearBuild, clearAll, addBuild, updateBuild, cancelBuild } = useBuildStore();
   const { searchQuery } = useAppStore();
+  const notify = useNotificationStore((s) => s.add);
   const [showNewBuild, setShowNewBuild] = useState(false);
   const detail = useResizeXRight(300, 240, 520);
+
+  async function handleRebuild(build: BuildRecord) {
+    const startedAt = new Date().toLocaleString();
+    const started = Date.now();
+    updateBuild(build.id, {
+      status: 'building',
+      startedAt,
+      finishedAt: '',
+      duration: '',
+      durationMs: 0,
+      logs: ['Rebuilding…'],
+      error: undefined,
+    });
+    try {
+      if (isTauri()) {
+        await buildImage(
+          build.image,
+          build.dockerfile || 'Dockerfile',
+          build.context || '.'
+        );
+      }
+      const durationMs = Date.now() - started;
+      updateBuild(build.id, {
+        status: 'success',
+        finishedAt: new Date().toLocaleString(),
+        duration: `${(durationMs / 1000).toFixed(1)}s`,
+        durationMs,
+        logs: [...(build.logs ?? []), 'Build completed successfully.'],
+      });
+      notify('success', `Built image "${build.image}"`, { view: 'builds' });
+    } catch (e: unknown) {
+      const message = e instanceof Error ? e.message : String(e);
+      const durationMs = Date.now() - started;
+      updateBuild(build.id, {
+        status: 'failed',
+        finishedAt: new Date().toLocaleString(),
+        duration: `${(durationMs / 1000).toFixed(1)}s`,
+        durationMs,
+        error: message,
+        logs: [...(build.logs ?? []), `ERROR ${message}`],
+      });
+      notify('error', `Build failed for "${build.image}": ${message}`, {
+        view: 'builds',
+      });
+    }
+  }
 
   const FILTERS = [{ id: 'all', label: 'All' }, { id: 'success', label: 'Success' }, { id: 'failed', label: 'Failed' }, { id: 'building', label: 'Building' }] as const;
   const filtered = builds.filter((b) => {
@@ -386,9 +478,9 @@ export function BuildsView() {
     <div className="flex flex-1 flex-col overflow-hidden">
       <ViewHeader title="Builds" subtitle={`${builds.length} builds · ${builds.filter((b) => b.status === 'building').length} in progress`} />
       <div className="flex items-center gap-2 border-b border-border px-4 py-2">
-        <Button size="sm" onClick={() => setShowNewBuild(true)}><Hammer className="mr-1 h-3.5 w-3.5" /> New build</Button>
+        <Button size="sm" onClick={() => setShowNewBuild(true)}><Hammer className="mr-1 h-4 w-4" /> New build</Button>
         <Button size="sm" variant="destructive" onClick={() => { if (confirm('Clear all build records?')) clearAll(); }} disabled={builds.length === 0}>
-          <Trash2 className="mr-1 h-3.5 w-3.5" /> Clear all
+          <Trash2 className="mr-1 h-4 w-4" /> Clear all
         </Button>
         <div className="mx-1 h-4 w-px bg-border" />
         {FILTERS.map((f) => (
@@ -408,22 +500,22 @@ export function BuildsView() {
                 <TableRow key={b.id} className={selectedId === b.id ? 'bg-muted' : ''} onClick={() => selectBuild(selectedId === b.id ? null : b.id)}>
                   <TableCell>
                     <div>
-                      <div className="font-mono text-[12px] font-medium text-foreground">{b.image}</div>
-                      {b.dockerfile && <div className="font-mono text-[10px] text-muted-foreground">{b.dockerfile}</div>}
+                      <div className="font-mono text-[14px] font-medium text-foreground">{b.image}</div>
+                      {b.dockerfile && <div className="font-mono text-[12px] text-muted-foreground">{b.dockerfile}</div>}
                     </div>
                   </TableCell>
                   <TableCell><StatusBadge status={b.status} /></TableCell>
-                  <TableCell><span className="font-mono text-[11px]">{b.status === 'building' ? '…' : (b.durationMs / 1000).toFixed(1) + 's'}</span></TableCell>
-                  <TableCell><span className="font-mono text-[11px]">{b.size}</span></TableCell>
-                  <TableCell><span className="font-mono text-[11px] text-muted-foreground">{b.startedAt}</span></TableCell>
+                  <TableCell><span className="font-mono text-[13px]">{b.status === 'building' ? '…' : (b.durationMs / 1000).toFixed(1) + 's'}</span></TableCell>
+                  <TableCell><span className="font-mono text-[13px]">{b.size}</span></TableCell>
+                  <TableCell><span className="font-mono text-[13px] text-muted-foreground">{b.startedAt}</span></TableCell>
                   <TableCell onClick={(e) => e.stopPropagation()}>
                     <div className="flex gap-1">
                       {b.status === 'building' ? (
-                        <Button size="icon-sm" variant="ghost" className="text-destructive" title="Cancel" onClick={() => cancelBuild(b.id)}><Square className="h-3 w-3" /></Button>
+                        <Button size="icon-sm" variant="ghost" className="text-destructive" title="Cancel" onClick={() => cancelBuild(b.id)}><Square className="h-4 w-4" /></Button>
                       ) : (
-                        <Button size="icon-sm" variant="ghost" title="Rebuild" onClick={() => rebuildBuild(b.id)}><RefreshCw className="h-3 w-3" /></Button>
+                        <Button size="icon-sm" variant="ghost" title="Rebuild" onClick={() => void handleRebuild(b)}><RefreshCw className="h-4 w-4" /></Button>
                       )}
-                      <Button size="icon-sm" variant="ghost" title="Clear" onClick={() => clearBuild(b.id)}><Trash2 className="h-3 w-3" /></Button>
+                      <Button size="icon-sm" variant="ghost" title="Clear" onClick={() => clearBuild(b.id)}><Trash2 className="h-4 w-4" /></Button>
                     </div>
                   </TableCell>
                 </TableRow>
@@ -435,37 +527,37 @@ export function BuildsView() {
         {selected && (
           <>
             <div ref={detail.handleRef} className="w-1 cursor-col-resize bg-border" onMouseDown={detail.onMouseDown} />
-            <div className="flex w-[300px] shrink-0 flex-col overflow-hidden border-l border-border bg-card">
+            <div style={{ width: detail.width }} className="flex shrink-0 flex-col overflow-hidden border-l border-border bg-card">
               <div className="flex items-center justify-between border-b border-border px-4 py-3">
-                <div className="font-mono text-[12.5px] font-semibold text-foreground">{selected.image}</div>
+                <div className="font-mono text-[14.5px] font-semibold text-foreground">{selected.image}</div>
                 <Button size="icon-sm" variant="ghost" onClick={() => selectBuild(null)}>✕</Button>
               </div>
               <div className="flex-1 overflow-y-auto p-3.5">
                 <StatusBadge status={selected.status} />
                 <div className="mt-3.5">
-                  <div className="mb-2 font-mono text-[9.5px] font-semibold uppercase tracking-wider text-muted-foreground">Details</div>
-                  <div className="grid grid-cols-[auto_1fr] gap-x-3 gap-y-2 text-[11.5px]">
+                  <div className="mb-2 font-mono text-[11.5px] font-semibold uppercase tracking-wider text-muted-foreground">Details</div>
+                  <div className="grid grid-cols-[auto_1fr] gap-x-3 gap-y-2 text-[13.5px]">
                     {[['Dockerfile', selected.dockerfile || '—'], ['Context', selected.context || '—'], ['Duration', (selected.durationMs / 1000).toFixed(1) + 's'], ['Size', selected.size], ['Started', selected.startedAt], ['Layers', selected.layers?.toString() ?? '—']].map(([k, v]) => (
                       <React.Fragment key={k}>
-                        <span className="font-mono text-[10px] text-muted-foreground">{k}</span>
-                        <span className="font-mono text-[11px] text-foreground">{v}</span>
+                        <span className="font-mono text-[12px] text-muted-foreground">{k}</span>
+                        <span className="font-mono text-[13px] text-foreground">{v}</span>
                       </React.Fragment>
                     ))}
                   </div>
                 </div>
                 {selected.logs && selected.logs.length > 0 && (
                   <div className="mt-3.5">
-                    <div className="mb-1.5 font-mono text-[9.5px] font-semibold uppercase tracking-wider text-muted-foreground">Logs</div>
+                    <div className="mb-1.5 font-mono text-[11.5px] font-semibold uppercase tracking-wider text-muted-foreground">Logs</div>
                     <div className="max-h-[200px] overflow-auto rounded-md border border-border bg-muted p-2">
                       {selected.logs.slice(-20).map((line, i) => (
-                        <div key={i} className={`font-mono text-[10.5px] mb-0.5 ${line.startsWith('ERROR') ? 'text-destructive' : 'text-muted-foreground'}`}>{line}</div>
+                        <div key={i} className={`font-mono text-[12.5px] mb-0.5 ${line.startsWith('ERROR') ? 'text-destructive' : 'text-muted-foreground'}`}>{line}</div>
                       ))}
                     </div>
                   </div>
                 )}
                 <div className="mt-4 flex flex-col gap-1.5">
-                  <Button className="w-full justify-center" variant="outline" onClick={() => rebuildBuild(selected.id)}><RefreshCw className="mr-1.5 h-3.5 w-3.5" /> Rebuild</Button>
-                  <Button className="w-full justify-center" variant="destructive" onClick={() => { clearBuild(selected.id); selectBuild(null); }}><Trash2 className="mr-1.5 h-3.5 w-3.5" /> Clear</Button>
+                  <Button className="w-full justify-center" variant="outline" onClick={() => void handleRebuild(selected)}><RefreshCw className="mr-1.5 h-4 w-4" /> Rebuild</Button>
+                  <Button className="w-full justify-center" variant="destructive" onClick={() => { clearBuild(selected.id); selectBuild(null); }}><Trash2 className="mr-1.5 h-4 w-4" /> Clear</Button>
                 </div>
               </div>
             </div>
@@ -481,19 +573,32 @@ function NewBuildModal({ onClose, onAdd }: { onClose: () => void; onAdd: (b: Bui
   const [image, setImage] = useState('');
   const [dockerfile, setDockerfile] = useState('./Dockerfile');
   const [context, setContext] = useState('.');
-  const [buildArgs, setBuildArgs] = useState('');
   const [building, setBuilding] = useState(false);
   const [error, setError] = useState('');
+  const notify = useNotificationStore((s) => s.add);
 
   async function handleBuild() {
     if (!image.trim()) { setError('Image name is required.'); return; }
     setBuilding(true);
+    setError('');
+    const started = Date.now();
+    const startedAt = new Date().toLocaleString();
+    const id = 'build-' + started;
+    const base = { id, shortId: id, image: image.trim(), dockerfile, context, trigger: 'manual' as const, platform: 'linux/amd64', cacheUsed: false, steps: [], tags: [image.trim()] };
     try {
       if (isTauri()) await buildImage(image.trim(), dockerfile, context);
-      const id = 'build-' + Date.now();
-      onAdd({ id, shortId: id, image: image.trim(), dockerfile, context, status: 'building', trigger: 'manual', duration: '0s', durationMs: 0, startedAt: new Date().toLocaleString(), finishedAt: '', size: '—', sizeBytes: 0, platform: 'linux/amd64', cacheUsed: false, steps: [], tags: [image.trim()], logs: ['Starting build…'] });
+      const durationMs = Date.now() - started;
+      onAdd({ ...base, status: 'success', duration: `${(durationMs / 1000).toFixed(1)}s`, durationMs, startedAt, finishedAt: new Date().toLocaleString(), size: '—', sizeBytes: 0, logs: ['Build completed successfully.'] });
+      notify('success', `Built image "${image.trim()}"`, { view: 'builds' });
       onClose();
-    } catch (e: unknown) { setError(e instanceof Error ? e.message : String(e)); setBuilding(false); }
+    } catch (e: unknown) {
+      const message = e instanceof Error ? e.message : String(e);
+      const durationMs = Date.now() - started;
+      setError(message);
+      setBuilding(false);
+      onAdd({ ...base, status: 'failed', duration: `${(durationMs / 1000).toFixed(1)}s`, durationMs, startedAt, finishedAt: new Date().toLocaleString(), size: '—', sizeBytes: 0, logs: [`ERROR ${message}`], error: message });
+      notify('error', `Build failed for "${image.trim()}": ${message}`, { view: 'builds' });
+    }
   }
 
   return (
@@ -501,7 +606,7 @@ function NewBuildModal({ onClose, onAdd }: { onClose: () => void; onAdd: (b: Bui
       <>
         <Button variant="outline" onClick={onClose}>Cancel</Button>
         <Button onClick={() => void handleBuild()} disabled={building}>
-          {building ? <><Spinner size={13} /> Building…</> : <><Hammer size={13} /> Build</>}
+          {building ? <><Spinner size={15} /> Building…</> : <><Hammer size={15} /> Build</>}
         </Button>
       </>
     }>
@@ -514,9 +619,6 @@ function NewBuildModal({ onClose, onAdd }: { onClose: () => void; onAdd: (b: Bui
         </Field>
         <Field label="Build context">
           <Input className="font-mono" value={context} onChange={(e) => setContext(e.target.value)} />
-        </Field>
-        <Field label="Build args" hint="KEY=VALUE, one per line">
-          <textarea className="min-h-[80px] w-full rounded-md border border-input bg-background px-3 py-2 text-sm font-mono" value={buildArgs} onChange={(e) => setBuildArgs(e.target.value)} rows={3} placeholder={'NODE_ENV=production\nVERSION=1.0.0'} />
         </Field>
       </div>
     </Modal>
@@ -614,16 +716,16 @@ export function LogsView() {
         ))}
         <Button size="sm" variant={follow ? 'default' : 'outline'} onClick={() => setFollow((f) => !f)} disabled={!isTauri()}>{follow ? 'Following' : 'Follow'}</Button>
         <Button size="sm" variant="outline" className="ml-auto" onClick={() => void handleRefresh()} disabled={refreshing || !containerId}>
-          <RefreshCw className={`mr-1 h-3.5 w-3.5 ${refreshing ? 'animate-spin' : ''}`} /> Refresh
+          <RefreshCw className={`mr-1 h-4 w-4 ${refreshing ? 'animate-spin' : ''}`} /> Refresh
         </Button>
       </div>
       {!isTauri() && (
-        <div className="border-b border-border px-3.5 py-1.5 text-[11px] text-amber-500">Logs require the native app — Docker socket is unavailable in the browser.</div>
+        <div className="border-b border-border px-3.5 py-1.5 text-[13px] text-amber-500">Logs require the native app — Docker socket is unavailable in the browser.</div>
       )}
       {error && (
-        <div className="border-b border-border px-3.5 py-2 text-[12px] text-destructive">{error}</div>
+        <div className="border-b border-border px-3.5 py-2 text-[14px] text-destructive">{error}</div>
       )}
-      <div ref={scrollRef} className="flex-1 overflow-auto bg-muted/30 font-mono text-[11.5px]">
+      <div ref={scrollRef} className="flex-1 overflow-auto bg-muted/30 font-mono text-[13.5px]">
         {visible.length === 0 && (
           <div className="px-3.5 py-3 text-muted-foreground">{containerId ? 'No matching log lines yet…' : 'Select a container to view its logs'}</div>
         )}
