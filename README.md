@@ -162,14 +162,33 @@ GitHub Actions pipelines in `.github/workflows/`:
 | [`nightly.yml`](.github/workflows/nightly.yml)   | Daily at 00:00 UTC                                    | Latest main builds tagged `nightly` with date/sha versioning, artifact cleanup, notifications                                            |
 | [`security.yml`](.github/workflows/security.yml) | Push/PR + weekly                                      | Secret scanning (TruffleHog/Gitleaks), `npm audit`, `cargo audit`, CodeQL + Semgrep SAST, dependency license compliance, SBOM generation |
 
-Release builds require the following repository secrets:
+Release builds run on every `v*` tag. The installers are published directly to the
+GitHub Release, so the workflow works with no secrets at all. Adding the
+following optional secrets unlocks signing and notarization:
 
-| Secret                                                       | Purpose                          |
-| ------------------------------------------------------------ | -------------------------------- |
-| `TAURI_PRIVATE_KEY`, `TAURI_KEY_PASSWORD`                    | Signing of auto-update bundles   |
-| `WINDOWS_CERTIFICATE_BASE64`, `WINDOWS_CERTIFICATE_PASSWORD` | Windows code signing             |
-| `APPLE_ID`, `APPLE_APP_PASSWORD`, `APPLE_TEAM_ID`            | macOS notarization               |
-| `DISCORD_WEBHOOK`, `SLACK_WEBHOOK`                           | Release notifications (optional) |
+| Secret                                                                                | Purpose                                                       |
+| ------------------------------------------------------------------------------------- | ------------------------------------------------------------- |
+| `TAURI_SIGNING_PRIVATE_KEY`, `TAURI_SIGNING_PRIVATE_KEY_PASSWORD`, `TAURI_UPDATER_PUBKEY` | Sign updater bundles and upload `latest.json`                  |
+| `APPLE_CERTIFICATE`, `APPLE_CERTIFICATE_PASSWORD`, `APPLE_SIGNING_IDENTITY`            | Sign the macOS app                                            |
+| `APPLE_ID`, `APPLE_APP_PASSWORD`, `APPLE_TEAM_ID`                                     | Notarize the macOS app                                        |
+
+### Signing releases
+
+1. Generate a signing key pair:
+
+   ```bash
+   npm run tauri signer generate -- -w ~/.tauri/dock.key
+   ```
+
+2. Add the **contents** of `~/.tauri/dock.key` as the `TAURI_SIGNING_PRIVATE_KEY`
+   repository secret, its password as `TAURI_SIGNING_PRIVATE_KEY_PASSWORD`,
+   and the contents of `~/.tauri/dock.key.pub` as `TAURI_UPDATER_PUBKEY`.
+
+3. Push a tag: `git tag v0.1.0 && git push origin v0.1.0`.
+
+When the signing key is present the workflow enables `createUpdaterArtifacts`
+for that build and attaches the signed bundles and a `latest.json` feed. When it
+is absent, unsigned installers are still built and released normally.
 
 ## Contributing
 

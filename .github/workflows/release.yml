@@ -1,82 +1,50 @@
 name: Release Pipeline
 
-# Trigger on git tags (semantic versioning)
 on:
   push:
     tags:
-      - 'v[0-9]+.[0-9]+.[0-9]+'  # Semantic versioning tags (v1.2.3)
-      - 'v[0-9]+.[0-9]+.[0-9]+-rc[0-9]+'  # Release candidates
-      - 'v[0-9]+.[0-9]+.[0-9]+-beta[0-9]+'  # Beta releases
-      - 'v[0-9]+.[0-9]+.[0-9]+-alpha[0-9]+'  # Alpha releases
+      - 'v[0-9]+.[0-9]+.[0-9]+'
+      - 'v[0-9]+.[0-9]+.[0-9]+-rc[0-9]+'
+      - 'v[0-9]+.[0-9]+.[0-9]+-beta[0-9]+'
+      - 'v[0-9]+.[0-9]+.[0-9]+-alpha[0-9]+'
 
 env:
   CARGO_TERM_COLOR: always
   NODE_VERSION: '20'
+  # Optional updater signing. Generate a key pair with:
+  #   npm run tauri signer generate -- -w ~/.tauri/dock.key
+  # Add the *contents* of ~/.tauri/dock.key as the TAURI_SIGNING_PRIVATE_KEY
+  # secret, its password as TAURI_SIGNING_PRIVATE_KEY_PASSWORD, and the
+  # contents of ~/.tauri/dock.key.pub as TAURI_UPDATER_PUBKEY.
+  # When the key is present the workflow enables createUpdaterArtifacts and
+  # attaches signed bundles plus latest.json to the release. Without it the
+  # normal unsigned installers are still built and published.
 
 jobs:
-  # Extract version and determine release type
-  release-info:
-    name: Release Information
-    runs-on: ubuntu-latest
-    outputs:
-      version: ${{ steps.version.outputs.version }}
-      is_prerelease: ${{ steps.version.outputs.is_prerelease }}
-      release_name: ${{ steps.version.outputs.release_name }}
-    steps:
-      - name: Checkout repository
-        uses: actions/checkout@v4
-
-      - name: Extract version info
-        id: version
-        run: |
-          VERSION=${GITHUB_REF#refs/tags/v}
-          echo "version=$VERSION" >> $GITHUB_OUTPUT
-          
-          # Determine if this is a prerelease
-          if [[ $VERSION =~ -(alpha|beta|rc)[0-9]+$ ]]; then
-            echo "is_prerelease=true" >> $GITHUB_OUTPUT
-            echo "release_name=Dock $VERSION (Prerelease)" >> $GITHUB_OUTPUT
-          else
-            echo "is_prerelease=false" >> $GITHUB_OUTPUT
-            echo "release_name=Dock $VERSION" >> $GITHUB_OUTPUT
-          fi
-
-  # Build release binaries for all platforms
   build-release:
-    name: Build Release (${{ matrix.os }})
-    runs-on: ${{ matrix.os }}
-    needs: release-info
+    name: Build & Release (${{ matrix.platform }})
+    runs-on: ${{ matrix.platform }}
+    permissions:
+      contents: write
+    env:
+      TAURI_SIGNING_PRIVATE_KEY: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY }}
+      TAURI_SIGNING_PRIVATE_KEY_PASSWORD: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY_PASSWORD }}
     strategy:
       fail-fast: false
       matrix:
         include:
-          # Windows
-          - os: windows-latest
-            platform: windows
-            arch: x64
+          - platform: windows-latest
             target: x86_64-pc-windows-msvc
-            bundle_formats: msi,nsis
-            
-          # macOS Intel
-          - os: macos-13
-            platform: macos
-            arch: x64
+            args: '--target x86_64-pc-windows-msvc --bundles msi,nsis'
+          - platform: macos-13
             target: x86_64-apple-darwin
-            bundle_formats: dmg,app
-            
-          # macOS Apple Silicon
-          - os: macos-latest
-            platform: macos
-            arch: aarch64
+            args: '--target x86_64-apple-darwin --bundles dmg,app'
+          - platform: macos-latest
             target: aarch64-apple-darwin
-            bundle_formats: dmg,app
-            
-          # Linux
-          - os: ubuntu-latest
-            platform: linux
-            arch: x64
+            args: '--target aarch64-apple-darwin --bundles dmg,app'
+          - platform: ubuntu-22.04
             target: x86_64-unknown-linux-gnu
-            bundle_formats: deb,appimage
+            args: '--target x86_64-unknown-linux-gnu --bundles deb,appimage'
 
     steps:
       - name: Checkout repository
@@ -93,22 +61,13 @@ jobs:
         with:
           targets: ${{ matrix.target }}
 
-      - name: Cache dependencies
-        uses: actions/cache@v4
+      - name: Cache Rust dependencies
+        uses: Swatinem/rust-cache@v2
         with:
-          path: |
-            ~/.cargo/registry/index
-            ~/.cargo/registry/cache
-            ~/.cargo/git/db
-            src-tauri/target
-            node_modules
-          key: ${{ runner.os }}-${{ matrix.target }}-release-${{ hashFiles('**/Cargo.lock', '**/package-lock.json') }}
-          restore-keys: |
-            ${{ runner.os }}-${{ matrix.target }}-release-
-            ${{ runner.os }}-${{ matrix.target }}-
+          workspaces: src-tauri
 
-      - name: Install system dependencies (Ubuntu)
-        if: matrix.platform == 'linux'
+      - name: Install Linux dependencies
+        if: matrix.platform == 'ubuntu-22.04'
         run: |
           sudo apt-get update
           sudo apt-get install -y libgtk-3-dev libwebkit2gtk-4.1-dev libayatana-appindicator3-dev librsvg2-dev patchelf
@@ -116,232 +75,61 @@ jobs:
       - name: Install frontend dependencies
         run: npm ci
 
-      - name: Build frontend
-        run: npm run build
+      - name: Configure updater signing
+        id: signing
+        env:
+          TAURI_UPDATER_PUBKEY: ${{ secrets.TAURI_UPDATER_PUBKEY }}
+        shell: bash
+        run: |
+          if [ -n "$TAURI_SIGNING_PRIVATE_KEY" ] && [ -n "$TAURI_UPDATER_PUBKEY" ]; then
+            node -e "
+              const fs = require('fs');
+              const [pubkey, repo] = process.argv.slice(1);
+              const config = {
+                bundle: { createUpdaterArtifacts: true },
+                plugins: {
+                  updater: {
+                    pubkey,
+                    endpoints: [\`https://github.com/\${repo}/releases/latest/download/latest.json\`],
+                  },
+                },
+              };
+              fs.writeFileSync(
+                'src-tauri/tauri.release.conf.json',
+                JSON.stringify(config, null, 2)
+              );
+            " "$TAURI_UPDATER_PUBKEY" "$GITHUB_REPOSITORY"
+            echo "config=--config src-tauri/tauri.release.conf.json" >> "$GITHUB_OUTPUT"
+            echo "Updater signing enabled"
+          else
+            echo "config=" >> "$GITHUB_OUTPUT"
+            echo "::notice::TAURI_SIGNING_PRIVATE_KEY / TAURI_UPDATER_PUBKEY not set; building unsigned installers only."
+          fi
 
-      - name: Build Tauri app (Release)
-        uses: tauri-apps/tauri-action@v0
+      - name: Build and publish
+        uses: tauri-apps/tauri-action@v1
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-          TAURI_PRIVATE_KEY: ${{ secrets.TAURI_PRIVATE_KEY }}
-          TAURI_KEY_PASSWORD: ${{ secrets.TAURI_KEY_PASSWORD }}
+          # Optional Apple code signing / notarization
+          APPLE_CERTIFICATE: ${{ secrets.APPLE_CERTIFICATE }}
+          APPLE_CERTIFICATE_PASSWORD: ${{ secrets.APPLE_CERTIFICATE_PASSWORD }}
+          APPLE_SIGNING_IDENTITY: ${{ secrets.APPLE_SIGNING_IDENTITY }}
+          APPLE_ID: ${{ secrets.APPLE_ID }}
+          APPLE_PASSWORD: ${{ secrets.APPLE_APP_PASSWORD }}
+          APPLE_TEAM_ID: ${{ secrets.APPLE_TEAM_ID }}
         with:
           tauriScript: npm run tauri
-          args: '--target ${{ matrix.target }} --bundles ${{ matrix.bundle_formats }}'
+          args: ${{ matrix.args }} ${{ steps.signing.outputs.config }}
           tagName: ${{ github.ref_name }}
-          releaseName: ${{ needs.release-info.outputs.release_name }}
+          releaseName: 'Dock ${{ github.ref_name }}'
           releaseBody: |
-            ## Dock ${{ needs.release-info.outputs.version }}
-            
-            ### Installation
-            - **Windows**: Download the `.msi` installer
-            - **macOS**: Download the `.dmg` file
-            - **Linux**: Download the `.deb` package (for Debian/Ubuntu) or `.AppImage` (universal)
-            
-            ### What's Changed
-            ${{ github.event.head_commit.message }}
-            
-            ### System Requirements
-            - Windows 10+ (x64)
-            - macOS 10.15+ (Intel or Apple Silicon)
-            - Linux (x64) with GTK3 and WebKit2GTK
-            
-            ---
-            **Note**: This release was automatically generated.
+            Download the installer for your platform from the assets below.
+
+            - **Windows**: `.msi` or `-setup.exe` (NSIS)
+            - **macOS**: `.dmg`
+            - **Linux**: `.deb` or `.AppImage`
+
+            Signed updater bundles (`.sig`) are attached when the signing key is configured.
           releaseDraft: false
-          prerelease: ${{ needs.release-info.outputs.is_prerelease }}
-          includeReleaseAssets: true
-
-      - name: Upload additional artifacts
-        uses: actions/upload-artifact@v4
-        with:
-          name: release-${{ matrix.platform }}-${{ matrix.arch }}
-          path: |
-            src-tauri/target/${{ matrix.target }}/release/bundle/
-            src-tauri/target/${{ matrix.target }}/release/dockview*
-          retention-days: 30
-
-  # Code signing (Windows)
-  sign-windows:
-    name: Code Sign Windows
-    runs-on: windows-latest
-    needs: [release-info, build-release]
-    if: contains(needs.build-release.result, 'success')
-    steps:
-      - name: Download Windows artifacts
-        uses: actions/download-artifact@v4
-        with:
-          name: release-windows-x64
-          path: windows-artifacts
-
-      - name: Setup Code Signing
-        env:
-          WINDOWS_CERTIFICATE_BASE64: ${{ secrets.WINDOWS_CERTIFICATE_BASE64 }}
-          WINDOWS_CERTIFICATE_PASSWORD: ${{ secrets.WINDOWS_CERTIFICATE_PASSWORD }}
-        run: |
-          # Import certificate
-          $certBytes = [System.Convert]::FromBase64String($env:WINDOWS_CERTIFICATE_BASE64)
-          [System.IO.File]::WriteAllBytes("certificate.pfx", $certBytes)
-          
-          # Import to certificate store
-          Import-PfxCertificate -FilePath "certificate.pfx" -CertStoreLocation Cert:\CurrentUser\My -Password (ConvertTo-SecureString -String $env:WINDOWS_CERTIFICATE_PASSWORD -Force -AsPlainText)
-
-      - name: Sign binaries
-        env:
-          WINDOWS_CERTIFICATE_PASSWORD: ${{ secrets.WINDOWS_CERTIFICATE_PASSWORD }}
-        run: |
-          Get-ChildItem -Path "windows-artifacts\*.exe" -Recurse | ForEach-Object {
-            signtool sign /f certificate.pfx /p $env:WINDOWS_CERTIFICATE_PASSWORD /t http://timestamp.digicert.com /fd SHA256 $_.FullName
-          }
-
-      - name: Upload signed artifacts
-        uses: actions/upload-artifact@v4
-        with:
-          name: windows-signed
-          path: windows-artifacts
-          retention-days: 30
-
-  # Notarization (macOS)
-  notarize-macos:
-    name: Notarize macOS
-    runs-on: macos-latest
-    needs: [release-info, build-release]
-    if: contains(needs.build-release.result, 'success')
-    steps:
-      - name: Download macOS artifacts
-        uses: actions/download-artifact@v4
-        with:
-          name: release-macos-x64
-          path: macos-artifacts
-
-      - name: Notarize app
-        run: |
-          # Notarize the app
-          for dmg in macos-artifacts/*.dmg; do
-            xcrun notarytool submit "$dmg" \
-              --apple-id "${{ secrets.APPLE_ID }}" \
-              --password "${{ secrets.APPLE_APP_PASSWORD }}" \
-              --team-id "${{ secrets.APPLE_TEAM_ID }}" \
-              --wait
-          done
-
-      - name: Staple notarization
-        run: |
-          for dmg in macos-artifacts/*.dmg; do
-            xcrun stapler staple "$dmg"
-          done
-
-      - name: Upload notarized artifacts
-        uses: actions/upload-artifact@v4
-        with:
-          name: macos-notarized
-          path: macos-artifacts
-          retention-days: 30
-
-  # Generate release notes
-  release-notes:
-    name: Generate Release Notes
-    runs-on: ubuntu-latest
-    needs: [release-info]
-    outputs:
-      notes: ${{ steps.notes.outputs.notes }}
-    steps:
-      - name: Checkout repository
-        uses: actions/checkout@v4
-        with:
-          fetch-depth: 0
-
-      - name: Generate changelog
-        id: notes
-        run: |
-          # Get previous tag
-          PREVIOUS_TAG=$(git describe --tags --abbrev=0 HEAD^ 2>/dev/null || echo "")
-          
-          # Generate changelog
-          if [ -n "$PREVIOUS_TAG" ]; then
-            CHANGELOG=$(git log --pretty=format:"- %s (%h)" $PREVIOUS_TAG..HEAD)
-          else
-            CHANGELOG=$(git log --pretty=format:"- %s (%h)")
-          fi
-          
-          cat << EOF > release_notes.md
-          ## Dock ${{ needs.release-info.outputs.version }}
-          
-          ### 🚀 Changes
-          $CHANGELOG
-          
-          ### 📦 Installation
-          - **Windows**: Download the `.msi` installer
-          - **macOS**: Download the `.dmg` file  
-          - **Linux**: Download the `.deb` package (for Debian/Ubuntu) or `.AppImage` (universal)
-          
-          ### 🔐 Verification
-          All binaries are code signed and notarized where applicable.
-          
-          ### 📋 System Requirements
-          - Windows 10+ (x64)
-          - macOS 10.15+ (Intel or Apple Silicon)  
-          - Linux (x64) with GTK3 and WebKit2GTK
-          
-          ---
-          **Full Changelog**: https://github.com/${{ github.repository }}/compare/$PREVIOUS_TAG...v${{ needs.release-info.outputs.version }}
-          EOF
-          
-          echo "notes=$(cat release_notes.md)" >> $GITHUB_OUTPUT
-
-  # Create final GitHub Release
-  create-release:
-    name: Create GitHub Release
-    runs-on: ubuntu-latest
-    needs: [release-info, build-release, sign-windows, notarize-macos, release-notes]
-    if: always() && (needs.build-release.result == 'success' || needs.build-release.result == 'skipped')
-    steps:
-      - name: Download all artifacts
-        uses: actions/download-artifact@v4
-        with:
-          pattern: release-*
-          merge-multiple: true
-          path: all-artifacts
-
-      - name: Create GitHub Release
-        uses: softprops/action-gh-release@v2
-        with:
-          tag_name: ${{ github.ref_name }}
-          name: ${{ needs.release-info.outputs.release_name }}
-          body: ${{ needs.release-notes.outputs.notes }}
-          draft: false
-          prerelease: ${{ needs.release-info.outputs.is_prerelease }}
-          files: |
-            all-artifacts/**/*.msi
-            all-artifacts/**/*.exe
-            all-artifacts/**/*.dmg
-            all-artifacts/**/*.app
-            all-artifacts/**/*.deb
-            all-artifacts/**/*.AppImage
-            all-artifacts/**/*.tar.gz
-          generate_release_notes: true
-        env:
-          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-
-  # Update auto-update feed
-  update-autoupdate:
-    name: Update Auto-Update Feed
-    runs-on: ubuntu-latest
-    needs: [create-release]
-    if: needs.create-release.result == 'success' && !needs.release-info.outputs.is_prerelease
-    steps:
-      - name: Checkout repository
-        uses: actions/checkout@v4
-
-      - name: Update update feed
-        run: |
-          # This would update your auto-update manifest
-          # Implementation depends on your update server setup
-          echo "Auto-update feed would be updated here"
-
-      - name: Notify deployment
-        if: secrets.DISCORD_WEBHOOK != ''
-        run: |
-          curl -H "Content-Type: application/json" -X POST -d '{
-            "content": "🚀 **Dock ${{ needs.release-info.outputs.version }}** has been released!\n\nDownload now: https://github.com/${{ github.repository }}/releases/tag/${{ github.ref_name }}"
-          }' "${{ secrets.DISCORD_WEBHOOK }}"
+          prerelease: ${{ contains(github.ref_name, '-') }}
+          uploadWorkflowArtifacts: true
