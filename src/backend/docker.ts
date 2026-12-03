@@ -50,6 +50,16 @@ export const setDockerHost = (host: string) =>
 export const dockerSystemInfo = () => invoke<SystemInfo>('docker_system_info');
 export const dockerDiskUsage = () => invoke<DiskUsage>('docker_disk_usage');
 
+export interface DockerContextInfo {
+  currentContext: string;
+  contexts: string[];
+  auths: string[];
+  credsStore?: string | null;
+}
+
+export const dockerContext = () =>
+  invoke<DockerContextInfo>('docker_context');
+
 // ─── CONTAINERS ───────────────────────────────────────────────────────────────
 
 export type ContainerStatus =
@@ -221,6 +231,8 @@ export const removeImage = (id: string, force?: boolean) =>
 export const pruneImages = () => invoke<PruneResult>('prune_images');
 export const buildImage = (tag: string, dockerfile: string, context: string) =>
   invoke<OkResponse>('image_build', { tag, dockerfile, context });
+export const pushImage = (image: string, destination: string) =>
+  invoke<OkResponse>('image_push', { image, destination });
 
 // ─── VOLUMES ──────────────────────────────────────────────────────────────────
 

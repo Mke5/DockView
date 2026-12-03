@@ -1,6 +1,6 @@
 import { useEffect } from 'react';
 
-interface Shortcut {
+export interface Shortcut {
   key: string;
   ctrl?: boolean;
   meta?: boolean;

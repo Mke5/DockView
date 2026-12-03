@@ -14,7 +14,10 @@ import {
   ContainerStats,
   ContainerSummary,
   DockerEvent,
+  dockerContext,
+  dockerDiskUsage,
   dockerPing,
+  dockerSystemInfo,
   ImageSummary,
   listContainers,
   listImages,
@@ -25,6 +28,7 @@ import {
   onDockerStats,
   VolumeSummary,
 } from './docker';
+import { useNotificationStore } from '../store/notificationStore';
 import {
   bytesToHuman,
   errorMessage,
@@ -220,6 +224,12 @@ function handleDockerEvent(event: DockerEvent) {
 
 function handleStats(stats: ContainerStats[]) {
   const containerStore = useContainerStore.getState();
+  const totalCpu = stats.reduce((sum, s) => sum + s.cpuPercent, 0);
+  const totalMem = stats.reduce((sum, s) => sum + s.memoryUsage, 0);
+  useAppStore.getState().setResources({
+    cpu: Math.round(totalCpu * 10) / 10,
+    memUsed: Math.round((totalMem / 1e9) * 10) / 10,
+  });
   stats.forEach((s) => {
     const existing = containerStore.containers.find((c) => c.id === s.id);
     if (!existing) return;
@@ -243,6 +253,7 @@ function handleStats(stats: ContainerStats[]) {
 
 let _cleanupFns: Array<() => void> = [];
 let _initialised = false;
+let _lastConnected: boolean | null = null;
 
 /**
  * Initialise the Docker bridge.  Safe to call multiple times — only runs once.
@@ -264,6 +275,18 @@ export async function initDockerBridge(): Promise<void> {
 
   const connected = await dockerPing().catch(() => false);
   useAppStore.getState().setEngineRunning(connected);
+  if (_lastConnected !== connected) {
+    useNotificationStore
+      .getState()
+      .add(
+        connected ? 'success' : 'error',
+        connected
+          ? 'Docker engine connected'
+          : 'Docker engine unreachable — retrying every 5s',
+        { toast: !connected }
+      );
+    _lastConnected = connected;
+  }
 
   if (!connected) {
     console.warn('[bridge] Docker daemon unreachable — retrying in 5s');
@@ -274,10 +297,33 @@ export async function initDockerBridge(): Promise<void> {
     return;
   }
 
+  // Surface the active Docker CLI context in the status bar and settings.
+  dockerContext()
+    .then((ctx) => {
+      if (ctx.currentContext) {
+        useAppStore.getState().setDockerContext(ctx.currentContext);
+      }
+    })
+    .catch(() => {});
+
   console.info('[bridge] Docker connected — loading data');
 
   // Initial data load
   await loadAll();
+  void dockerSystemInfo()
+    .then((info) => {
+      useAppStore.getState().setResources({
+        memTotal: Math.round((info.totalMemory / 1e9) * 10) / 10,
+      });
+    })
+    .catch(() => {});
+  void dockerDiskUsage()
+    .then((usage) => {
+      useAppStore.getState().setResources({
+        disk: Math.round((usage.totalSize / 1e9) * 10) / 10,
+      });
+    })
+    .catch(() => {});
 
   // Subscribe to live Docker events from the backend service
   const unlistenEvent = await onDockerEvent(handleDockerEvent).catch(

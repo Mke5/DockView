@@ -254,7 +254,6 @@ export type SettingsSection =
   | 'keybindings'
   | 'about';
 export type ThemeOption = 'dark' | 'darker' | 'light' | 'system';
-export type UpdateChannel = 'stable' | 'beta' | 'nightly';
 export type LoggingDriver = 'json-file' | 'local' | 'syslog' | 'none';
 
 export interface KeyBinding {
@@ -266,16 +265,11 @@ export interface KeyBinding {
 
 export interface DockviewSettings {
   theme: ThemeOption;
-  language: string;
   startOnLogin: boolean;
   minimizeToTray: boolean;
   showSystemTray: boolean;
-  checkUpdatesAuto: boolean;
-  updateChannel: UpdateChannel;
-  telemetry: boolean;
-  crashReports: boolean;
+  notificationsEnabled: boolean;
   dockerHost: string;
-  contextName: string;
   loggingDriver: LoggingDriver;
   logMaxSize: string;
   logMaxFiles: number;

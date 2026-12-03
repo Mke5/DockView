@@ -3,12 +3,14 @@ pub mod docker;
 pub mod services;
 pub mod state;
 
+use api::settings::WindowPrefs;
 use state::AppState;
+use std::sync::atomic::Ordering;
 use std::sync::Arc;
 use tauri::{
     menu::{Menu, MenuItem},
     tray::TrayIconBuilder,
-    Manager,
+    Manager, WindowEvent,
 };
 
 pub fn run() {
@@ -21,7 +23,18 @@ pub fn run() {
         .plugin(tauri_plugin_shell::init())
         .plugin(tauri_plugin_opener::init())
         .plugin(tauri_plugin_dialog::init())
-        // .plugin(tauri_plugin_updater::Builder::new().build())
+        .manage(WindowPrefs::default())
+        .on_window_event(|window, event| {
+            if let WindowEvent::CloseRequested { api, .. } = event {
+                if window.label() == "main" {
+                    let prefs = window.state::<WindowPrefs>();
+                    if prefs.minimize_to_tray.load(Ordering::Relaxed) {
+                        api.prevent_close();
+                        let _ = window.hide();
+                    }
+                }
+            }
+        })
         .setup(|app| {
             tracing_subscriber::fmt()
                 .with_env_filter(
@@ -53,7 +66,7 @@ pub fn run() {
             let quit = MenuItem::with_id(app, "quit", "Quit", true, Some("CmdOrCtrl+Q"))?;
             let menu = Menu::with_items(app, &[&show, &quit])?;
 
-            TrayIconBuilder::new()
+            TrayIconBuilder::with_id("main")
                 .menu(&menu)
                 .on_menu_event(move |app_handle, event| match event.id().as_ref() {
                     "show" => {
@@ -133,6 +146,11 @@ pub fn run() {
             api::exec::exec_session_write,
             api::exec::exec_session_resize,
             api::exec::exec_session_stop,
+            // Native settings
+            api::settings::set_autostart,
+            api::settings::get_autostart,
+            api::settings::set_minimize_to_tray,
+            api::settings::set_tray_visible,
         ])
         .run(tauri::generate_context!())
         .expect("error while running dock");

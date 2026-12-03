@@ -1,11 +1,10 @@
 import { useEffect, useState } from 'react';
-import { useAppStore, useSettingsStore } from '../../store';
+import { useAppStore } from '../../store';
 import { dockerSystemInfo } from '../../backend/docker';
 import { isTauri } from '../../backend/utils';
 
 export default function StatusBar() {
-  const { engineRunning } = useAppStore();
-  const contextName = useSettingsStore((s) => s.settings.contextName);
+  const { engineRunning, dockerContext } = useAppStore();
   const [serverVersion, setServerVersion] = useState('—');
   const [apiVersion, setApiVersion] = useState('v1.46');
 
@@ -25,7 +24,7 @@ export default function StatusBar() {
         <span className={`mr-1 inline-block h-1.5 w-1.5 rounded-full ${engineRunning ? 'bg-emerald-500' : 'bg-destructive'}`} />
         Engine {engineRunning ? 'running' : 'stopped'}
       </StatusItem>
-      <StatusItem label="Context">{contextName}</StatusItem>
+      <StatusItem label="Context">{dockerContext}</StatusItem>
       <StatusItem label="API">{apiVersion}</StatusItem>
       {serverVersion !== '—' && <StatusItem label="Docker">{serverVersion}</StatusItem>}
       <div className="ml-auto">
@@ -37,7 +36,7 @@ export default function StatusBar() {
 
 function StatusItem({ label, children }: { label?: string; children: React.ReactNode }) {
   return (
-    <span className="flex items-center font-mono text-[10.5px] text-muted-foreground">
+    <span className="flex items-center font-mono text-[12.5px] text-muted-foreground">
       {label && <span className="mr-1 text-muted-foreground">{label}:</span>}
       <span className="text-foreground/80">{children}</span>
     </span>

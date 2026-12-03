@@ -31,7 +31,7 @@ export default function Sidebar() {
   const stacks = useComposeStore((s) => s.stacks);
   const builds = useBuildStore((s) => s.builds);
 
-  const { width, handleRef, onMouseDown } = useResizeX(210, 160, 300);
+  const { width, handleRef, onMouseDown } = useResizeX(240, 200, 340);
 
   const runningContainers = containers.filter((c) => c.status === 'running').length;
   const failedBuilds = builds.filter((b) => b.status === 'failed').length;
@@ -59,16 +59,16 @@ export default function Sidebar() {
           {NAV_SECTIONS.map((section, si) => (
             <div key={section.label} className="mb-1">
               {si > 0 && <div className="mx-1 my-1.5 h-px bg-border" />}
-              <div className="px-2 py-1 font-mono text-[9.5px] font-semibold uppercase tracking-wider text-muted-foreground">{section.label}</div>
+              <div className="px-2 py-1 font-mono text-[11.5px] font-semibold uppercase tracking-wider text-muted-foreground">{section.label}</div>
               {section.items.map((item) => {
                 const active = activeView === item.id;
                 const badge = getBadge(item.id);
                 const Icon = item.icon;
                 return (
-                  <Button key={item.id} variant={active ? 'secondary' : 'ghost'} size="sm" className={`w-full justify-start gap-2 px-2 py-1.5 text-[12.5px] ${active ? 'bg-muted text-foreground' : 'text-muted-foreground hover:bg-muted/50 hover:text-foreground'}`} onClick={() => setActiveView(item.id)}>
-                    <Icon className="h-3.5 w-3.5 shrink-0" />
+                  <Button key={item.id} variant={active ? 'secondary' : 'ghost'} size="sm" className={`w-full justify-start gap-2 px-2 py-1.5 text-[14.5px] ${active ? 'bg-muted text-foreground' : 'text-muted-foreground hover:bg-muted/50 hover:text-foreground'}`} onClick={() => setActiveView(item.id)}>
+                    <Icon className="h-4 w-4 shrink-0" />
                     <span className="flex-1 text-left">{item.label}</span>
-                    {badge && <span className="rounded bg-muted px-1.5 py-0.5 font-mono text-[9.5px]" style={{ color: badge.color ?? 'var(--text-2)' }}>{badge.text}</span>}
+                    {badge && <span className="rounded bg-muted px-1.5 py-0.5 font-mono text-[11.5px]" style={{ color: badge.color ?? 'var(--text-2)' }}>{badge.text}</span>}
                     {active && <span className="h-1.5 w-1.5 rounded-full bg-primary" />}
                   </Button>
                 );
@@ -85,15 +85,15 @@ export default function Sidebar() {
         <div className="shrink-0 border-t border-border p-2.5">
           <ResourceBar label="CPU" value={resources.cpu} color="var(--blue)" unit="%" />
           <ResourceBar label="MEM" value={(resources.memUsed / resources.memTotal) * 100} color="var(--purple)" unit={`${resources.memUsed}/${resources.memTotal}G`} />
-          <ResourceBar label="DISK" value={22} color="var(--amber)" unit={`${resources.disk}G`} />
+          <ResourceBar label="DISK" value={0} color="var(--amber)" unit={`${resources.disk}G used`} showBar={false} />
           <div className="my-2 h-px bg-border" />
           <Button variant="ghost" size="sm" className="flex w-full items-center gap-2 rounded-md px-1 py-1.5 text-left hover:bg-muted" onClick={() => setActiveView('settings')}>
             <div className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-gradient-to-br from-primary to-violet-500">
-              <span className="font-mono text-[9px] font-bold text-white">MK</span>
+              <span className="font-mono text-[11px] font-bold text-white">MK</span>
             </div>
             <div className="min-w-0 flex-1 text-left">
-              <div className="truncate text-[11.5px] font-medium text-foreground">mke5</div>
-              <div className="truncate font-mono text-[9px] text-muted-foreground">Docker Hub · Free</div>
+              <div className="truncate text-[13.5px] font-medium text-foreground">mke5</div>
+              <div className="truncate font-mono text-[11px] text-muted-foreground">Docker Hub · Free</div>
             </div>
           </Button>
         </div>
@@ -105,23 +105,25 @@ export default function Sidebar() {
 
 function ShortcutBadge({ keys, label }: { keys: string; label: string }) {
   return (
-    <div className="flex items-center gap-1 text-[9.5px] text-muted-foreground">
-      <kbd className="rounded border border-border bg-muted px-1 py-0.5 font-mono text-[8.5px] text-muted-foreground">{keys}</kbd>
+    <div className="flex items-center gap-1 text-[11.5px] text-muted-foreground">
+      <kbd className="rounded border border-border bg-muted px-1 py-0.5 font-mono text-[10.5px] text-muted-foreground">{keys}</kbd>
       <span>{label}</span>
     </div>
   );
 }
 
-function ResourceBar({ label, value, color, unit }: { label: string; value: number; color: string; unit: string }) {
+function ResourceBar({ label, value, color, unit, showBar = true }: { label: string; value: number; color: string; unit: string; showBar?: boolean }) {
   return (
     <div className="mb-1.5">
       <div className="mb-1 flex justify-between">
-        <span className="font-mono text-[10px] tracking-wider text-muted-foreground">{label}</span>
-        <span className="font-mono text-[10px] text-muted-foreground">{unit}</span>
+        <span className="font-mono text-[12px] tracking-wider text-muted-foreground">{label}</span>
+        <span className="font-mono text-[12px] text-muted-foreground">{unit}</span>
       </div>
-      <div className="h-1 w-full overflow-hidden rounded-full bg-muted">
-        <div className="h-full rounded-full" style={{ width: `${Math.min(100, value)}%`, background: color }} />
-      </div>
+      {showBar && (
+        <div className="h-1.5 w-full overflow-hidden rounded-full bg-muted">
+          <div className="h-full rounded-full" style={{ width: `${Math.min(100, value)}%`, background: color }} />
+        </div>
+      )}
     </div>
   );
 }

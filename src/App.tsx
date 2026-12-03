@@ -15,11 +15,17 @@ import {
   LogsView,
 } from './components/views/OtherViews';
 import TerminalView from './components/views/TerminalView';
-import { useAppStore } from './store';
-import { isTauri } from './backend/utils';
-import { initDockerBridge } from './backend/bridge';
+import { useAppStore, useNotificationStore, useSettingsStore } from './store';
+import { isTauri, errorMessage } from './backend/utils';
+import { initDockerBridge, refreshAll } from './backend/bridge';
+import {
+  setAutostart,
+  setMinimizeToTray,
+  setTrayVisible,
+} from './backend/settings';
 import { ErrorBoundary } from './components/shared/ErrorBoundary';
 import { useKeyboardShortcuts } from './hooks/useKeyboardShortcuts';
+import type { Shortcut } from './hooks/useKeyboardShortcuts';
 import { TooltipProvider } from './components/ui/tooltip';
 import { Toaster } from './components/ui/sonner';
 
@@ -38,16 +44,68 @@ const VIEW_ORDER = [
 
 export default function App() {
   const { activeView, setEngineRunning, setActiveView } = useAppStore();
+  const theme = useSettingsStore((s) => s.settings.theme);
+  const startOnLogin = useSettingsStore((s) => s.settings.startOnLogin);
+  const minimizeToTray = useSettingsStore((s) => s.settings.minimizeToTray);
+  const showSystemTray = useSettingsStore((s) => s.settings.showSystemTray);
+  const addNotification = useNotificationStore((s) => s.add);
+
+  // ─── Theme ────────────────────────────────────────────────────────────────
+  useEffect(() => {
+    const media = window.matchMedia('(prefers-color-scheme: light)');
+    const apply = () => {
+      const resolved =
+        theme === 'system' ? (media.matches ? 'light' : 'dark') : theme;
+      const root = document.documentElement;
+      root.dataset.theme = resolved;
+      root.classList.toggle('dark', resolved !== 'light');
+      root.style.colorScheme = resolved === 'light' ? 'light' : 'dark';
+    };
+    apply();
+    if (theme === 'system') {
+      media.addEventListener('change', apply);
+      return () => media.removeEventListener('change', apply);
+    }
+    return undefined;
+  }, [theme]);
+
+  // ─── Native window / startup preferences ──────────────────────────────────
+  useEffect(() => {
+    void setAutostart(startOnLogin).catch((e) =>
+      console.warn('[settings] autostart failed:', errorMessage(e))
+    );
+  }, [startOnLogin]);
 
   useEffect(() => {
-    if (!isTauri()) return;
-    initDockerBridge()
-      .then(() => setEngineRunning(true))
-      .catch(() => setEngineRunning(false));
-  }, [setEngineRunning]);
+    void setMinimizeToTray(minimizeToTray).catch((e) =>
+      console.warn('[settings] minimize-to-tray failed:', errorMessage(e))
+    );
+  }, [minimizeToTray]);
 
-  const shortcuts = useMemo(
-    () => [
+  useEffect(() => {
+    void setTrayVisible(showSystemTray).catch((e) =>
+      console.warn('[settings] tray visibility failed:', errorMessage(e))
+    );
+  }, [showSystemTray]);
+
+  // ─── Docker bridge ────────────────────────────────────────────────────────
+  useEffect(() => {
+    if (!isTauri()) return;
+    void initDockerBridge().catch((e) => {
+      setEngineRunning(false);
+      addNotification('error', `Docker bridge failed: ${errorMessage(e)}`, {
+        toast: true,
+      });
+    });
+  }, [setEngineRunning, addNotification]);
+
+  const shortcuts = useMemo<Shortcut[]>(() => {
+    const navigation: Shortcut[] = VIEW_ORDER.slice(0, 9).map((view, i) => ({
+      key: String(i + 1),
+      ctrl: true,
+      handler: () => setActiveView(view),
+    }));
+    return [
       {
         key: 'k',
         ctrl: true,
@@ -67,9 +125,21 @@ export default function App() {
           setActiveView(next);
         },
       },
-    ],
-    [activeView, setActiveView]
-  );
+      ...navigation,
+      {
+        key: ',',
+        ctrl: true,
+        handler: () => setActiveView('settings'),
+      },
+      {
+        key: 'r',
+        ctrl: true,
+        handler: () => {
+          void refreshAll();
+        },
+      },
+    ];
+  }, [activeView, setActiveView]);
 
   useKeyboardShortcuts(shortcuts);
 
@@ -118,7 +188,12 @@ export default function App() {
         </div>
         <StatusBar />
       </div>
-      <Toaster />
+      <Toaster
+        position="top-right"
+        closeButton
+        richColors
+        theme={theme === 'light' ? 'light' : theme === 'system' ? 'system' : 'dark'}
+      />
     </TooltipProvider>
   );
 }

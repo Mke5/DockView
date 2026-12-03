@@ -1,5 +1,5 @@
-import React, { useCallback, useEffect, useRef, useState } from 'react';
-import { RefreshCw, Save, RotateCcw } from 'lucide-react';
+import React, { useEffect, useRef, useState } from 'react';
+import { PlugZap, Save, RotateCcw } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 
@@ -12,35 +12,42 @@ import {
 } from '@/components/ui/select';
 import { Card, CardContent } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
-import { useAppStore, useSettingsStore } from '../../store';
+import {
+  useAppStore,
+  useNotificationStore,
+  useSettingsStore,
+} from '../../store';
 import {
   SettingsSection,
   ThemeOption,
-  UpdateChannel,
   LoggingDriver,
 } from '../../store/types';
 import { Toggle, Field } from '../shared/ui';
 import {
+  dockerContext,
   dockerPing,
   dockerSystemInfo,
   setDockerHost,
+  DockerContextInfo,
   SystemInfo,
 } from '../../backend/docker';
-import { isTauri } from '../../backend/utils';
-import {
-  checkForUpdates,
-  installUpdate,
-  UpdateInfo,
-} from '../../backend/updater';
+import { errorMessage, isTauri } from '../../backend/utils';
 
 const SECTIONS: { id: SettingsSection; label: string; hint: string }[] = [
-  { id: 'general', label: 'General', hint: 'Theme, startup, updates' },
+  { id: 'general', label: 'General', hint: 'Theme, startup, notifications' },
   { id: 'engine', label: 'Engine', hint: 'Host and runtime defaults' },
   { id: 'resources', label: 'Resources', hint: 'Host CPU and memory' },
   { id: 'network', label: 'Network', hint: 'DNS for new containers' },
   { id: 'keybindings', label: 'Keybindings', hint: 'Keyboard shortcuts' },
-  { id: 'about', label: 'About', hint: 'Build info and release channel' },
+  { id: 'about', label: 'About', hint: 'Build info and runtime' },
 ];
+
+const THEME_LABELS: Record<ThemeOption, string> = {
+  dark: 'Dark',
+  darker: 'Darker',
+  light: 'Light',
+  system: 'Match system',
+};
 
 export default function SettingsView() {
   const {
@@ -54,21 +61,32 @@ export default function SettingsView() {
     save,
   } = useSettingsStore();
   const { setEngineRunning } = useAppStore();
+  const addNotification = useNotificationStore((s) => s.add);
   const appliedHostRef = useRef(settings.dockerHost);
   const [applyingHost, setApplyingHost] = useState(false);
   const [hostError, setHostError] = useState('');
 
   async function handleSave() {
     save();
+    addNotification('success', 'Settings saved');
     if (!isTauri() || settings.dockerHost === appliedHostRef.current) return;
     setApplyingHost(true);
     setHostError('');
     try {
       await setDockerHost(settings.dockerHost);
       appliedHostRef.current = settings.dockerHost;
-      setEngineRunning(await dockerPing());
+      const running = await dockerPing();
+      setEngineRunning(running);
+      addNotification(
+        running ? 'success' : 'warn',
+        running
+          ? `Connected to ${settings.dockerHost}`
+          : `Saved host, but ${settings.dockerHost} is not responding`
+      );
     } catch (e) {
-      setHostError(e instanceof Error ? e.message : String(e));
+      const message = errorMessage(e);
+      setHostError(message);
+      addNotification('error', `Could not use Docker host: ${message}`);
     } finally {
       setApplyingHost(false);
     }
@@ -77,10 +95,10 @@ export default function SettingsView() {
   return (
     <div className="flex flex-1 overflow-hidden">
       {/* Sidebar */}
-      <div className="flex w-[200px] shrink-0 flex-col gap-0 overflow-hidden border-r border-border bg-card p-2">
-        <div className="px-2 pb-3 pt-0.5">
-          <div className="text-[15px] font-bold text-foreground">Settings</div>
-          <div className="mt-0.5 font-mono text-[10px] text-muted-foreground">
+      <div className="flex w-[240px] shrink-0 flex-col gap-0.5 overflow-hidden border-r border-border bg-card p-3">
+        <div className="px-2 pb-4 pt-1">
+          <div className="text-[17px] font-bold text-foreground">Settings</div>
+          <div className="mt-1 font-mono text-[12.5px] text-muted-foreground">
             Configure runtime behavior
           </div>
         </div>
@@ -88,13 +106,13 @@ export default function SettingsView() {
           <button
             key={s.id}
             onClick={() => setSection(s.id)}
-            className={`flex w-full items-center rounded-md px-2 py-1.5 text-left transition-colors hover:bg-muted ${
+            className={`flex w-full items-center rounded-md px-3 py-2.5 text-left transition-colors hover:bg-muted ${
               activeSection === s.id ? 'bg-muted text-foreground' : 'text-muted-foreground'
             }`}
           >
             <div className="flex-1">
-              <div className="text-[12.5px] font-medium">{s.label}</div>
-              <div className="mt-0.5 font-mono text-[9.5px] text-muted-foreground">
+              <div className="text-[14.5px] font-medium">{s.label}</div>
+              <div className="mt-0.5 font-mono text-[12px] text-muted-foreground">
                 {s.hint}
               </div>
             </div>
@@ -105,7 +123,7 @@ export default function SettingsView() {
       {/* Content */}
       <div className="flex flex-1 flex-col overflow-hidden">
         {/* Toolbar */}
-        <div className="flex items-center gap-2 border-b border-border px-4 py-2">
+        <div className="flex items-center gap-2 border-b border-border px-6 py-3">
           <Badge variant={dirty ? 'secondary' : 'default'}>
             {dirty ? 'Unsaved changes' : 'Saved'}
           </Badge>
@@ -116,28 +134,28 @@ export default function SettingsView() {
               onClick={() => resetSection(activeSection)}
               disabled={activeSection === 'about' || activeSection === 'keybindings'}
             >
-              <RotateCcw className="mr-1 h-3.5 w-3.5" /> Reset section
+              <RotateCcw className="mr-1.5 h-4 w-4" /> Reset section
             </Button>
             <Button
               size="sm"
               onClick={() => void handleSave()}
               disabled={!dirty || applyingHost}
             >
-              <Save className="mr-1 h-3.5 w-3.5" /> {applyingHost ? 'Applying…' : 'Save changes'}
+              <Save className="mr-1.5 h-4 w-4" /> {applyingHost ? 'Applying…' : 'Save changes'}
             </Button>
           </div>
         </div>
         {hostError && (
-          <div className="border-b border-border bg-destructive/10 px-6 py-2 text-[11px] text-destructive">
+          <div className="border-b border-border bg-destructive/10 px-6 py-2.5 text-[13.5px] text-destructive">
             Failed to connect to Docker host: {hostError}
           </div>
         )}
 
-        <div className="flex-1 overflow-y-auto p-6">
+        <div className="flex-1 overflow-y-auto p-8">
           {activeSection === 'general' && (
-            <SettingsCard title="General" subtitle="Appearance, startup and update preferences">
-              <div className="mb-4 grid grid-cols-2 gap-3">
-                <Field label="Theme">
+            <SettingsCard title="General" subtitle="Appearance, startup and notifications">
+              <div className="mb-5 grid grid-cols-2 gap-4">
+                <Field label="Theme" hint="Applies immediately">
                   <Select
                     value={settings.theme}
                     onValueChange={(v) => updateSetting('theme', v as ThemeOption)}
@@ -146,52 +164,52 @@ export default function SettingsView() {
                       <SelectValue />
                     </SelectTrigger>
                     <SelectContent>
-                      {['dark', 'darker', 'light', 'system'].map((t) => (
+                      {(Object.keys(THEME_LABELS) as ThemeOption[]).map((t) => (
                         <SelectItem key={t} value={t}>
-                          {t}
+                          {THEME_LABELS[t]}
                         </SelectItem>
                       ))}
                     </SelectContent>
                   </Select>
-                </Field>
-                <Field label="Update channel">
-                  <Select
-                    value={settings.updateChannel}
-                    onValueChange={(v) => updateSetting('updateChannel', v as UpdateChannel)}
-                  >
-                    <SelectTrigger>
-                      <SelectValue />
-                    </SelectTrigger>
-                    <SelectContent>
-                      {['stable', 'beta', 'nightly'].map((t) => (
-                        <SelectItem key={t} value={t}>
-                          {t}
-                        </SelectItem>
-                      ))}
-                    </SelectContent>
-                  </Select>
-                </Field>
-                <Field label="Language">
-                  <Input
-                    value={settings.language}
-                    onChange={(e) => updateSetting('language', e.target.value)}
-                  />
                 </Field>
               </div>
-              <div className="grid grid-cols-2 gap-2">
-                <Toggle label="Start on login" value={settings.startOnLogin} onChange={(v) => updateSetting('startOnLogin', v)} />
-                <Toggle label="Minimize to tray" value={settings.minimizeToTray} onChange={(v) => updateSetting('minimizeToTray', v)} />
-                <Toggle label="Show system tray icon" value={settings.showSystemTray} onChange={(v) => updateSetting('showSystemTray', v)} />
-                <Toggle label="Auto-check updates" value={settings.checkUpdatesAuto} onChange={(v) => updateSetting('checkUpdatesAuto', v)} />
-                <Toggle label="Telemetry" value={settings.telemetry} onChange={(v) => updateSetting('telemetry', v)} />
-                <Toggle label="Crash reports" value={settings.crashReports} onChange={(v) => updateSetting('crashReports', v)} />
+              <div className="grid grid-cols-2 gap-3">
+                <Toggle
+                  label="Notifications"
+                  hint="Show in-app toasts for Docker activity"
+                  value={settings.notificationsEnabled}
+                  onChange={(v) => updateSetting('notificationsEnabled', v)}
+                />
+                <Toggle
+                  label="Start on login"
+                  hint="Launch Dock when you sign in"
+                  value={settings.startOnLogin}
+                  onChange={(v) => updateSetting('startOnLogin', v)}
+                />
+                <Toggle
+                  label="Minimize to tray"
+                  hint="Keep running in the tray when the window closes"
+                  value={settings.minimizeToTray}
+                  onChange={(v) => updateSetting('minimizeToTray', v)}
+                />
+                <Toggle
+                  label="Show tray icon"
+                  hint="Hide the Dock icon from the system tray"
+                  value={settings.showSystemTray}
+                  onChange={(v) => {
+                    updateSetting('showSystemTray', v);
+                    if (!v && settings.minimizeToTray) {
+                      updateSetting('minimizeToTray', false);
+                    }
+                  }}
+                />
               </div>
             </SettingsCard>
           )}
 
           {activeSection === 'engine' && (
-            <SettingsCard title="Engine" subtitle="Docker socket, TLS and logging configuration">
-              <div className="mb-4 grid grid-cols-2 gap-3">
+            <SettingsCard title="Engine" subtitle="Docker socket and defaults for new containers">
+              <div className="mb-5 grid grid-cols-2 gap-4">
                 <Field label="Docker host" hint="Applies on save — unix:// or tcp://">
                   <Input
                     className="font-mono"
@@ -199,13 +217,32 @@ export default function SettingsView() {
                     onChange={(e) => updateSetting('dockerHost', e.target.value)}
                   />
                 </Field>
-                <Field label="Context name">
-                  <Input
-                    className="font-mono"
-                    value={settings.contextName}
-                    onChange={(e) => updateSetting('contextName', e.target.value)}
-                  />
-                </Field>
+                <div className="flex flex-col justify-end">
+                  <Button
+                    variant="outline"
+                    className="w-fit"
+                    onClick={() => {
+                      void (async () => {
+                        const ok = await dockerPing().catch(() => false);
+                        setEngineRunning(ok);
+                        addNotification(
+                          ok ? 'success' : 'error',
+                          ok
+                            ? 'Docker engine is reachable'
+                            : 'Docker engine did not respond'
+                        );
+                      })();
+                    }}
+                  >
+                    <PlugZap className="mr-1.5 h-4 w-4" /> Test connection
+                  </Button>
+                </div>
+              </div>
+              <DockerContextInfoCard />
+              <div className="mb-4 mt-5 text-[13.5px] font-medium text-foreground">
+                Container defaults
+              </div>
+              <div className="grid grid-cols-2 gap-4">
                 <Field label="Logging driver">
                   <Select
                     value={settings.loggingDriver}
@@ -223,7 +260,7 @@ export default function SettingsView() {
                     </SelectContent>
                   </Select>
                 </Field>
-                <Field label="Log max size">
+                <Field label="Log max size" hint="Docker size syntax, e.g. 10m">
                   <Input
                     className="font-mono"
                     value={settings.logMaxSize}
@@ -233,6 +270,7 @@ export default function SettingsView() {
                 <Field label="Log max files">
                   <Input
                     type="number"
+                    min={1}
                     value={settings.logMaxFiles}
                     onChange={(e) => updateSetting('logMaxFiles', +e.target.value)}
                   />
@@ -260,11 +298,11 @@ export default function SettingsView() {
           )}
 
           {activeSection === 'keybindings' && (
-            <SettingsCard title="Keybindings" subtitle="Keyboard shortcut configuration">
+            <SettingsCard title="Keybindings" subtitle="Shortcuts available throughout the app">
               <div className="overflow-hidden rounded-md border border-border">
-                <div className="grid grid-cols-[2fr_1fr_1fr] gap-0 border-b border-border bg-muted px-3 py-1.5">
+                <div className="grid grid-cols-[2fr_1fr_1fr] gap-0 border-b border-border bg-muted px-4 py-2.5">
                   {['Action', 'Category', 'Shortcut'].map((h) => (
-                    <span key={h} className="font-mono text-[9.5px] font-semibold uppercase tracking-wider text-muted-foreground">
+                    <span key={h} className="font-mono text-[12px] font-semibold uppercase tracking-wider text-muted-foreground">
                       {h}
                     </span>
                   ))}
@@ -272,39 +310,41 @@ export default function SettingsView() {
                 {keybindings.map((kb) => (
                   <div
                     key={kb.id}
-                    className="grid grid-cols-[2fr_1fr_1fr] items-center gap-0 border-b border-border px-3 py-2"
+                    className="grid grid-cols-[2fr_1fr_1fr] items-center gap-0 border-b border-border px-4 py-2.5"
                   >
-                    <span className="text-[12.5px] text-foreground">{kb.action}</span>
-                    <span className="text-[12px] text-muted-foreground">{kb.category}</span>
-                    <Badge variant="secondary" className="font-mono">
+                    <span className="text-[14px] text-foreground">{kb.action}</span>
+                    <span className="text-[13.5px] text-muted-foreground">{kb.category}</span>
+                    <Badge variant="secondary" className="w-fit font-mono">
                       {kb.shortcut}
                     </Badge>
                   </div>
                 ))}
               </div>
+              <p className="mt-3 text-[12.5px] text-muted-foreground">
+                Use <span className="font-mono">Ctrl</span> on Windows and Linux, or{' '}
+                <span className="font-mono">⌘</span> on macOS.
+              </p>
             </SettingsCard>
           )}
 
           {activeSection === 'about' && (
-            <SettingsCard title="About Dock" subtitle="Build information and release channel">
-              <div className="mb-4 text-[13px] leading-relaxed text-muted-foreground">
+            <SettingsCard title="About Dock" subtitle="Build information and runtime">
+              <div className="mb-5 text-[14.5px] leading-relaxed text-muted-foreground">
                 Dock is a local-first Docker control surface built with Tauri and React. It provides a clear, fast interface for managing containers, images, volumes, networks, and Compose stacks.
               </div>
-              <div className="mb-4 grid grid-cols-2 gap-2">
+              <div className="grid grid-cols-2 gap-3">
                 {[
                   ['Version', '0.1.0'],
-                  ['Update channel', settings.updateChannel],
-                  ['Theme', settings.theme],
-                  ['Runtime context', settings.contextName],
+                  ['Theme', THEME_LABELS[settings.theme]],
                   ['Docker host', settings.dockerHost],
                 ].map(([k, v]) => (
-                  <div key={k} className="rounded-md border border-border bg-muted p-3">
-                    <div className="mb-0.5 font-mono text-[10px] text-muted-foreground">{k}</div>
-                    <div className="font-mono text-[12.5px] font-medium text-foreground">{v}</div>
+                  <div key={k} className="rounded-md border border-border bg-muted p-4">
+                    <div className="mb-1 font-mono text-[12px] text-muted-foreground">{k}</div>
+                    <div className="font-mono text-[14px] font-medium text-foreground">{v}</div>
                   </div>
                 ))}
+                <RuntimeContextCard />
               </div>
-              <UpdateSection />
             </SettingsCard>
           )}
         </div>
@@ -330,10 +370,10 @@ function HostResources() {
   }, []);
 
   if (!isTauri()) {
-    return <div className="text-[12px] text-muted-foreground">Live host resources are available in the native app.</div>;
+    return <div className="text-[14px] text-muted-foreground">Live host resources are available in the native app.</div>;
   }
   if (!info) {
-    return <div className="text-[12px] text-muted-foreground">Fetching host resources…</div>;
+    return <div className="text-[14px] text-muted-foreground">Fetching host resources…</div>;
   }
 
   const rows: [string, string][] = [
@@ -348,46 +388,61 @@ function HostResources() {
   ];
 
   return (
-    <div className="grid grid-cols-2 gap-2">
+    <div className="grid grid-cols-2 gap-3">
       {rows.map(([k, v]) => (
-        <div key={k} className="rounded-md border border-border bg-muted p-3">
-          <div className="mb-0.5 font-mono text-[10px] text-muted-foreground">{k}</div>
-          <div className="font-mono text-[12.5px] font-medium text-foreground">{v || '—'}</div>
+        <div key={k} className="rounded-md border border-border bg-muted p-4">
+          <div className="mb-1 font-mono text-[12px] text-muted-foreground">{k}</div>
+          <div className="font-mono text-[14px] font-medium text-foreground">{v || '—'}</div>
         </div>
       ))}
     </div>
   );
 }
 
-function UpdateSection() {
-  const [updateInfo, setUpdateInfo] = useState<UpdateInfo | null>(null);
-  const [checking, setChecking] = useState(false);
+function DockerContextInfoCard() {
+  const dockerContextName = useAppStore((s) => s.dockerContext);
+  const [info, setInfo] = useState<DockerContextInfo | null>(null);
 
-  const handleCheck = useCallback(async () => {
-    setChecking(true);
-    const info = await checkForUpdates();
-    setUpdateInfo(info);
-    setChecking(false);
+  useEffect(() => {
+    if (!isTauri()) return;
+    dockerContext()
+      .then(setInfo)
+      .catch(() => {});
   }, []);
 
+  const current = info?.currentContext ?? dockerContextName;
+
   return (
-    <div>
-      <div className="mb-2 flex items-center gap-2">
-        <Button variant="outline" size="sm" onClick={() => void handleCheck()} disabled={checking}>
-          <RefreshCw className={`mr-1 h-3 w-3 ${checking ? 'animate-spin' : ''}`} />
-          {checking ? 'Checking…' : 'Check for Updates'}
-        </Button>
-        {updateInfo?.available && (
-          <Button size="sm" onClick={() => void installUpdate()}>
-            Update to v{updateInfo.version}
-          </Button>
-        )}
+    <div className="rounded-md border border-border bg-muted p-4">
+      <div className="mb-1 font-mono text-[12px] text-muted-foreground">
+        Active Docker context
       </div>
-      {updateInfo && (
-        <div className={`text-[12px] ${updateInfo.available ? 'text-foreground' : 'text-muted-foreground'}`}>
-          {updateInfo.available ? `Update v${updateInfo.version} available` : 'You are on the latest version'}
+      <div className="font-mono text-[14px] font-medium text-foreground">
+        {isTauri() ? current || 'default' : 'Available in the native app'}
+      </div>
+      {isTauri() && info && info.contexts.length > 0 && (
+        <div className="mt-3 flex flex-wrap gap-1.5">
+          {info.contexts.map((ctx) => (
+            <Badge key={ctx} variant={ctx === current ? 'default' : 'secondary'} className="font-mono">
+              {ctx}
+            </Badge>
+          ))}
         </div>
       )}
+    </div>
+  );
+}
+
+function RuntimeContextCard() {
+  const dockerContextName = useAppStore((s) => s.dockerContext);
+  return (
+    <div className="rounded-md border border-border bg-muted p-4">
+      <div className="mb-1 font-mono text-[12px] text-muted-foreground">
+        Runtime context
+      </div>
+      <div className="font-mono text-[14px] font-medium text-foreground">
+        {dockerContextName}
+      </div>
     </div>
   );
 }
@@ -402,13 +457,13 @@ function SettingsCard({
   children: React.ReactNode;
 }) {
   return (
-    <div className="mb-6">
-      <div className="mb-3">
-        <div className="text-[14px] font-semibold text-foreground">{title}</div>
-        {subtitle && <div className="mt-0.5 text-[12px] text-muted-foreground">{subtitle}</div>}
+    <div className="mb-8 max-w-3xl">
+      <div className="mb-4">
+        <div className="text-[17px] font-semibold text-foreground">{title}</div>
+        {subtitle && <div className="mt-1 text-[13.5px] text-muted-foreground">{subtitle}</div>}
       </div>
       <Card>
-        <CardContent className="p-4">{children}</CardContent>
+        <CardContent className="p-5">{children}</CardContent>
       </Card>
     </div>
   );
