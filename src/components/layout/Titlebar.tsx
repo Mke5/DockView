@@ -1,6 +1,6 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { Button } from '@/components/ui/button';
-import { Bell, Search, Settings, X } from 'lucide-react';
+import { Bell, CheckCheck, Search, Settings, X } from 'lucide-react';
 import { useAppStore, useNotificationStore } from '../../store';
 import { onDockerEvent } from '../../backend/docker';
 import { isTauri } from '../../backend/utils';
@@ -15,6 +15,21 @@ function formatRelative(ts: number): string {
   const h = Math.floor(m / 60);
   if (h < 24) return `${h}h ago`;
   return `${Math.floor(h / 24)}d ago`;
+}
+
+function viewForEvent(eventType: string): AppNotification['view'] {
+  switch (eventType) {
+    case 'container':
+      return 'containers';
+    case 'image':
+      return 'images';
+    case 'volume':
+      return 'volumes';
+    case 'network':
+      return 'networks';
+    default:
+      return undefined;
+  }
 }
 
 function notificationForEvent(event: {
@@ -82,7 +97,7 @@ function notificationForEvent(event: {
 export default function Titlebar() {
   const { engineRunning, searchQuery, setSearchQuery, setActiveView } =
     useAppStore();
-  const { notifications, add, remove, clearAll, markAllRead } =
+  const { notifications, add, remove, clearAll, markRead, markAllRead } =
     useNotificationStore();
   const [showNotifs, setShowNotifs] = useState(false);
   const notifRef = useRef<HTMLDivElement>(null);
@@ -93,7 +108,7 @@ export default function Titlebar() {
     let unlisten: (() => void) | null = null;
     void onDockerEvent((event) => {
       const n = notificationForEvent(event);
-      if (n) add(n.type, n.text);
+      if (n) add(n.type, n.text, { view: viewForEvent(event.eventType) });
     }).then((u) => {
       unlisten = u;
     });
@@ -138,8 +153,8 @@ export default function Titlebar() {
           {
             display: 'flex',
             alignItems: 'center',
-            gap: 8,
-            padding: '0 14px',
+            gap: 10,
+            padding: '0 16px',
             height: '100%',
             borderRight: '1px solid var(--border)',
             WebkitAppRegion: 'no-drag',
@@ -149,9 +164,9 @@ export default function Titlebar() {
       >
         <div
           style={{
-            width: 20,
-            height: 20,
-            borderRadius: 4,
+            width: 26,
+            height: 26,
+            borderRadius: 6,
             background: 'var(--blue)',
             display: 'flex',
             alignItems: 'center',
@@ -159,8 +174,8 @@ export default function Titlebar() {
           }}
         >
           <svg
-            width="12"
-            height="12"
+            width="15"
+            height="15"
             viewBox="0 0 24 24"
             fill="none"
             stroke="#fff"
@@ -176,7 +191,7 @@ export default function Titlebar() {
           <div
             className="mono"
             style={{
-              fontSize: 11,
+              fontSize: 13,
               fontWeight: 600,
               color: 'var(--text-0)',
               letterSpacing: '0.05em',
@@ -184,7 +199,7 @@ export default function Titlebar() {
           >
             dock
           </div>
-          <div className="mono" style={{ fontSize: 9, color: 'var(--text-2)' }}>
+          <div className="mono" style={{ fontSize: 11, color: 'var(--text-2)' }}>
             v0.1.0
           </div>
         </div>
@@ -197,27 +212,28 @@ export default function Titlebar() {
             flex: 1,
             display: 'flex',
             alignItems: 'center',
-            padding: '0 16px',
-            maxWidth: 360,
+            padding: '0 20px',
+            maxWidth: 440,
             margin: '0 auto',
             WebkitAppRegion: 'no-drag',
           } as React.CSSProperties
         }
       >
-        <div className="flex h-7 w-full items-center gap-2 rounded-md border border-border bg-muted px-2.5">
-          <Search className="h-3 w-3 text-muted-foreground" />
+        <div className="flex h-9 w-full items-center gap-2.5 rounded-md border border-border bg-muted px-3">
+          <Search className="h-4 w-4 text-muted-foreground" />
           <input
+            data-search
             value={searchQuery}
             onChange={(e) => setSearchQuery(e.target.value)}
             placeholder="Search containers, images…"
-            className="mono flex-1 bg-transparent text-[11.5px] text-foreground outline-none placeholder:text-muted-foreground"
+            className="mono flex-1 bg-transparent text-[14px] text-foreground outline-none placeholder:text-muted-foreground"
           />
           {searchQuery ? (
             <Button size="icon-xs" variant="ghost" onClick={() => setSearchQuery('')}>
-              <X className="h-2.5 w-2.5" />
+              <X className="h-3.5 w-3.5" />
             </Button>
           ) : (
-            <span className="rounded border border-border bg-muted px-1 py-0.5 font-mono text-[9px] text-muted-foreground">⌘K</span>
+            <span className="rounded border border-border bg-muted px-1.5 py-0.5 font-mono text-[11.5px] text-muted-foreground">Ctrl+K</span>
           )}
         </div>
       </div>
@@ -259,7 +275,7 @@ export default function Titlebar() {
           <span
             className="mono"
             style={{
-              fontSize: 10.5,
+              fontSize: 12.5,
               color: engineRunning ? 'var(--green)' : 'var(--red)',
               fontWeight: 500,
             }}
@@ -274,31 +290,31 @@ export default function Titlebar() {
             size="icon-sm"
             variant="ghost"
             style={{ position: 'relative' }}
-            onClick={() => {
-              setShowNotifs((v) => !v);
-              markAllRead();
-            }}
+            onClick={() => setShowNotifs((v) => !v)}
+            aria-label={`Notifications${unread > 0 ? ` (${unread} unread)` : ''}`}
           >
-            <Bell size={14} />
+            <Bell size={18} />
             {unread > 0 && (
               <span
                 style={{
                   position: 'absolute',
-                  top: -2,
-                  right: -2,
-                  width: 13,
-                  height: 13,
-                  borderRadius: '50%',
+                  top: -3,
+                  right: -3,
+                  minWidth: 16,
+                  height: 16,
+                  padding: '0 4px',
+                  borderRadius: 8,
                   background: 'var(--red)',
                   color: '#fff',
-                  fontSize: 8,
+                  fontSize: 10.5,
+                  lineHeight: 1,
                   display: 'flex',
                   alignItems: 'center',
                   justifyContent: 'center',
                   fontWeight: 700,
                 }}
               >
-                {unread}
+                {unread > 9 ? '9+' : unread}
               </span>
             )}
           </Button>
@@ -308,10 +324,10 @@ export default function Titlebar() {
                 position: 'absolute',
                 top: 'calc(100% + 6px)',
                 right: 0,
-                width: 290,
+                width: 360,
                 background: 'var(--bg3)',
                 border: '1px solid var(--border-hi)',
-                borderRadius: 6,
+                borderRadius: 8,
                 boxShadow: '0 12px 40px rgba(0,0,0,0.6)',
                 zIndex: 200,
               }}
@@ -321,67 +337,120 @@ export default function Titlebar() {
                   display: 'flex',
                   alignItems: 'center',
                   justifyContent: 'space-between',
-                  padding: '10px 14px',
+                  padding: '12px 16px',
                   borderBottom: '1px solid var(--border)',
+                  gap: 8,
                 }}
               >
                 <span
                   style={{
-                    fontSize: 12.5,
+                    fontSize: 15,
                     fontWeight: 600,
                     color: 'var(--text-0)',
                   }}
                 >
                   Notifications
+                  {unread > 0 && (
+                    <span
+                      className="mono"
+                      style={{
+                        marginLeft: 8,
+                        fontSize: 12,
+                        color: 'var(--text-2)',
+                      }}
+                    >
+                      {unread} new
+                    </span>
+                  )}
                 </span>
-                <Button
-                  variant="ghost"
-                  size="sm"
-                  className="text-[11px]"
-                  onClick={clearAll}
-                >
-                  Clear all
-                </Button>
+                <div style={{ marginLeft: 'auto', display: 'flex', gap: 4 }}>
+                  {unread > 0 && (
+                    <Button
+                      variant="ghost"
+                      size="sm"
+                      title="Mark all as read"
+                      onClick={markAllRead}
+                    >
+                      <CheckCheck size={15} /> Mark read
+                    </Button>
+                  )}
+                  {notifications.length > 0 && (
+                    <Button
+                      variant="ghost"
+                      size="sm"
+                      title="Clear all notifications"
+                      onClick={clearAll}
+                    >
+                      Clear
+                    </Button>
+                  )}
+                </div>
               </div>
               {notifications.length === 0 ? (
                 <div
                   style={{
-                    padding: '24px 0',
+                    padding: '32px 16px',
                     textAlign: 'center',
                     color: 'var(--text-2)',
-                    fontSize: 11,
+                    fontSize: 13.5,
+                    lineHeight: 1.6,
                   }}
                 >
-                  No notifications
+                  No notifications yet.
+                  <br />
+                  Container, image and network activity will show up here.
                 </div>
               ) : (
-                notifications.map((n) => (
+                <div style={{ maxHeight: 420, overflowY: 'auto' }}>
+                {notifications.map((n) => (
                   <div
                     key={n.id}
+                    role="button"
+                    tabIndex={0}
+                    title={n.view ? `Open ${n.view}` : undefined}
+                    onClick={() => {
+                      markRead(n.id);
+                      if (n.view) {
+                        setActiveView(n.view);
+                        setShowNotifs(false);
+                      }
+                    }}
+                    onKeyDown={(e) => {
+                      if (e.key === 'Enter' || e.key === ' ') {
+                        markRead(n.id);
+                        if (n.view) {
+                          setActiveView(n.view);
+                          setShowNotifs(false);
+                        }
+                      }
+                    }}
                     style={{
                       display: 'flex',
                       alignItems: 'flex-start',
                       gap: 10,
-                      padding: '10px 14px',
+                      padding: '12px 16px',
                       borderBottom: '1px solid var(--border)',
+                      cursor: n.view ? 'pointer' : 'default',
+                      background: n.read ? 'transparent' : 'var(--bg2)',
                     }}
                   >
                     <div
                       style={{
-                        width: 6,
-                        height: 6,
+                        width: 8,
+                        height: 8,
                         borderRadius: '50%',
                         background: n.read
-                          ? 'transparent'
+                          ? 'var(--bg5)'
                           : NOTIF_COLOR[n.type],
-                        marginTop: 4,
+                        marginTop: 6,
                         flexShrink: 0,
                       }}
                     />
                     <div style={{ flex: 1, minWidth: 0 }}>
                       <div
                         style={{
-                          fontSize: 11.5,
+                          fontSize: 14,
+                          lineHeight: 1.45,
                           color: n.read ? 'var(--text-2)' : 'var(--text-1)',
                         }}
                       >
@@ -390,30 +459,36 @@ export default function Titlebar() {
                       <div
                         className="mono"
                         style={{
-                          fontSize: 10,
+                          fontSize: 12,
                           color: 'var(--text-2)',
-                          marginTop: 2,
+                          marginTop: 4,
                         }}
                       >
                         {formatRelative(n.ts)}
+                        {n.view && !n.read ? ` · click to view ${n.view}` : ''}
                       </div>
                     </div>
                     <Button
                       size="icon-xs"
                       variant="ghost"
-                      onClick={() => remove(n.id)}
+                      title="Dismiss"
+                      onClick={(e) => {
+                        e.stopPropagation();
+                        remove(n.id);
+                      }}
                     >
-                      <X size={10} />
+                      <X size={14} />
                     </Button>
                   </div>
-                ))
+                ))}
+                </div>
               )}
             </div>
           )}
         </div>
 
         <Button size="icon-sm" variant="ghost" onClick={() => setActiveView('settings')}>
-          <Settings size={14} />
+          <Settings size={16} />
         </Button>
       </div>
     </div>
