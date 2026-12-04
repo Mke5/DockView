@@ -110,13 +110,6 @@ jobs:
         uses: tauri-apps/tauri-action@v1
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-          # Optional Apple code signing / notarization
-          APPLE_CERTIFICATE: ${{ secrets.APPLE_CERTIFICATE }}
-          APPLE_CERTIFICATE_PASSWORD: ${{ secrets.APPLE_CERTIFICATE_PASSWORD }}
-          APPLE_SIGNING_IDENTITY: ${{ secrets.APPLE_SIGNING_IDENTITY }}
-          APPLE_ID: ${{ secrets.APPLE_ID }}
-          APPLE_PASSWORD: ${{ secrets.APPLE_APP_PASSWORD }}
-          APPLE_TEAM_ID: ${{ secrets.APPLE_TEAM_ID }}
         with:
           tauriScript: npm run tauri
           args: ${{ matrix.args }} ${{ steps.signing.outputs.config }}
@@ -126,7 +119,7 @@ jobs:
             Download the installer for your platform from the assets below.
 
             - **Windows**: `.msi` or `-setup.exe` (NSIS)
-            - **macOS**: `.dmg`
+            - **macOS**: `.dmg` (unsigned — Gatekeeper will warn)
             - **Linux**: `.deb` or `.AppImage`
 
             Signed updater bundles (`.sig`) are attached when the signing key is configured.

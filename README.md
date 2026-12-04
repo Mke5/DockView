@@ -4,8 +4,6 @@
 
 [![CI](https://github.com/Mke5/DockView/actions/workflows/ci.yml/badge.svg)](https://github.com/Mke5/DockView/actions/workflows/ci.yml)
 [![Release](https://github.com/Mke5/DockView/actions/workflows/release.yml/badge.svg)](https://github.com/Mke5/DockView/actions/workflows/release.yml)
-[![Nightly](https://github.com/Mke5/DockView/actions/workflows/nightly.yml/badge.svg)](https://github.com/Mke5/DockView/actions/workflows/nightly.yml)
-[![Security](https://github.com/Mke5/DockView/actions/workflows/security.yml/badge.svg)](https://github.com/Mke5/DockView/actions/workflows/security.yml)
 [![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
 
 ---
@@ -159,8 +157,6 @@ GitHub Actions pipelines in `.github/workflows/`:
 | ------------------------------------------------ | ----------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------- |
 | [`ci.yml`](.github/workflows/ci.yml)             | Push/PR to `main` or `develop`                        | Lint, type-check, format, frontend tests, `cargo fmt`/`clippy`/`test`, then a 4-platform build matrix with artifact upload               |
 | [`release.yml`](.github/workflows/release.yml)   | `v*` semver tags (`v1.2.3`, `-rc`, `-beta`, `-alpha`) | Release builds for all platforms, Windows code signing, macOS notarization, generated release notes, GitHub Release creation             |
-| [`nightly.yml`](.github/workflows/nightly.yml)   | Daily at 00:00 UTC                                    | Latest main builds tagged `nightly` with date/sha versioning, artifact cleanup, notifications                                            |
-| [`security.yml`](.github/workflows/security.yml) | Push/PR + weekly                                      | Secret scanning (TruffleHog/Gitleaks), `npm audit`, `cargo audit`, CodeQL + Semgrep SAST, dependency license compliance, SBOM generation |
 
 Release builds run on every `v*` tag. The installers are published directly to the
 GitHub Release, so the workflow works with no secrets at all. Adding the
